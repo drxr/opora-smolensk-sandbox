@@ -45,7 +45,7 @@ function acl102Can(user,section,action='read',record=null,roles=acl102Roles){
 }
 const acl102Allowed=(s,a='read',r=null)=>acl102Can(acl102User(),s,a,r);
 function acl102RequestContext(r){return {direction:adm10Dir(r),committee:r.committeeId||r.committee||((adm10Dir(r)==='Комитеты'&&String(r.target||'').startsWith('committee-'))?r.target:''),owner:r.owner,assigneeId:r.assigneeId}}
-function acl102TaskContext(t){const r=dir86Queue.find(x=>x.id===t.request);return {...(r?acl102RequestContext(r):{}),direction:t.direction||(r?adm10Dir(r):''),owner:t.owner,assigneeId:t.assigneeId}}
+function acl102TaskContext(t){const r=dir86Queue.find(x=>x.id===t.request);return {...(r?acl102RequestContext(r):{}),direction:t.direction||(r?adm10Dir(r):''),committee:t.committee||(r?acl102RequestContext(r).committee:''),owner:t.owner,assigneeId:t.assigneeId}}
 const acl102Requests=()=>dir86Queue.filter(r=>acl102Allowed('requests','read',acl102RequestContext(r)));
 const acl102Tasks=()=>adm10Tasks.filter(t=>acl102Allowed('tasks','read',acl102TaskContext(t)));
 const acl102IsSuper=()=>acl102User()?.active&&acl102User().roles.includes('super');

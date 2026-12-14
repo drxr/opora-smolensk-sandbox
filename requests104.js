@@ -66,6 +66,7 @@ function req104Editor(el,r=null){
  if(k==='concierge'&&['Знакомство','Обратная связь','Завершен'].includes(status)&&!(r?.candidates||[]).some(c=>c.contactAt)){fail('Сначала зафиксируйте знакомство с согласием обеих сторон в модуле консьержа.');return;}
  if(!req104OutcomeAllowed({...v,kind:k},status,outcome)){fail('Для закрытия укажите результат или причину. Результат консьержа должен подтверждаться этапами знакомства.');return;}
  const candidate={...v,kind:k,title:get('title'),routingDirection:routing,committeeId:committee,source:get('source'),status,outcome,due:get('due'),description:get('description'),assigneeId:keep?r.assigneeId:assigned?.id||'',owner:keep?r.owner:assigned?(assigned.owner||assigned.name):'Не назначен',requesterId:canDirectory?get('requesterId'):r?.requesterId||'',companyId:canDirectory?get('companyId'):r?.companyId||'',collaboratorIds:fd.getAll('collaborators').filter(id=>id!==assigned?.id),satisfaction:get('satisfaction')};
+ if(typeof p111ValidateRequest==='function'){const err=p111ValidateRequest(candidate,r);if(err){fail(err);return;}}
  if(typeof c109ValidateGeneral==='function'){const err=c109ValidateGeneral(candidate,r);if(err){fail(err);return;}}
  if(typeof n108ValidateGeneral==='function'){const err=n108ValidateGeneral(candidate,r);if(err){fail(err);return;}}
  if(typeof l107ValidateGeneral==='function'){const err=l107ValidateGeneral(candidate,r);if(err){fail(err);return;}}
@@ -87,5 +88,6 @@ function req104Detail(el,r){
  if(typeof l107Is==='function'&&l107Is(r))l107Append(el,r);
  if(typeof n108Is==='function'&&n108Is(r))n108Append(el,r);
  if(typeof c109Is==='function'&&c109Is(r))c109Append(el,r);
+ if(typeof p111AppendRequest==='function')p111AppendRequest(el,r);
 }
 function req104Init(el){const q=params(),id=q.get('id');if(id){const r=acl102Requests().find(x=>String(x.id)===id);if(!r){el.innerHTML=adm10Panel('Обращение недоступно',adm10Btn(req104URL(),'К реестру'));return;}if(q.get('edit')==='1')req104Editor(el,r);else req104Detail(el,r);return;}if(q.get('new')==='1')req104Editor(el);else req104List(el)}

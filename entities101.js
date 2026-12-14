@@ -20,10 +20,10 @@ function ent101Setup(){
 function ent101Media(p){return p.type==='people'?profile953Media(p):ent101CompanyMedia(p)}
 function ent101Render(el,p){
  const e=ent101E,rel=ent101Related(p);
- const requests=dir86Queue.filter(x=>x.requesterId===p.id||x.targetId===p.id||(x.candidates||[]).some(c=>c.profileId===p.id));
- const articles=news92.filter(x=>(x.links||[]).includes(p.id));
- const events=ev91Data.filter(x=>x.profile===p.id);
- const tasks=adm10Tasks.filter(t=>t.entityId===p.id||requests.some(r=>r.id===t.request));
+ const requests=acl102Requests().filter(x=>x.requesterId===p.id||x.targetId===p.id||(x.candidates||[]).some(c=>c.profileId===p.id));
+ const articles=news92.filter(x=>acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner})&&(x.links||[]).includes(p.id));
+ const events=ev91Data.filter(x=>acl102Allowed('events','read',{direction:'Мероприятия',committee:x.committee,owner:x.org})&&x.profile===p.id);
+ const tasks=acl102Tasks().filter(t=>t.entityId===p.id||requests.some(r=>r.id===t.request));
  const field=(k,v)=>'<div class="ent101-field"><small>'+e(k)+'</small><div>'+e(v||'Не указано')+'</div></div>';
  const record=(name,meta,url)=>'<div class="adm10-row"><div><strong>'+e(name)+'</strong><small>'+e(meta)+'</small></div>'+adm10Btn(url,'Открыть')+'</div>';
  const empty=()=>adm10Note('Связанных записей в текущей базе нет. Это не означает отсутствия взаимодействий в действительности.');

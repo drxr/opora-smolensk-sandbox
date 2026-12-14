@@ -22,7 +22,7 @@ function ent101Render(el,p){
  const e=ent101E,rel=ent101Related(p);
  const requests=acl102Requests().filter(x=>x.requesterId===p.id||x.companyId===p.id||x.targetId===p.id||(x.candidates||[]).some(c=>c.profileId===p.id));
  const articles=news92.filter(x=>acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner})&&(x.links||[]).includes(p.id));
- const events=ev91Data.filter(x=>acl102Allowed('events','read',{direction:'Мероприятия',committee:x.committee,owner:x.org})&&x.profile===p.id);
+ const events=typeof e110Rows==='function'?e110Rows().filter(x=>x.profile===p.id||e110Regs(x).some(r=>r.personId===p.id)||e110Gallery(x).some(g=>g.links.includes(p.id))):ev91Data.filter(x=>acl102Allowed('events','read',{direction:'Мероприятия',committee:x.committee,owner:x.org})&&x.profile===p.id);
  const tasks=acl102Tasks().filter(t=>t.entityId===p.id||requests.some(r=>r.id===t.request));
  const field=(k,v)=>'<div class="ent101-field"><small>'+e(k)+'</small><div>'+e(v||'Не указано')+'</div></div>';
  const record=(name,meta,url)=>'<div class="adm10-row"><div><strong>'+e(name)+'</strong><small>'+e(meta)+'</small></div>'+adm10Btn(url,'Открыть')+'</div>';
@@ -35,7 +35,7 @@ function ent101Render(el,p){
  overview:()=>'<div class="ent101-fields">'+field('ID',p.id)+field('Тип',p.type==='people'?'Человек':'Компания')+field('Отрасль',p.cat)+field('Подкатегория',p.sub)+field('Роли',(p.roles||[]).join(' · '))+field('Статус',ent101Status(p))+field('Согласие на публикацию',p.approved===true?'Зафиксировано':'Не подтверждено')+field('Сайт',p.website)+field('Видимость в песочнице',({draft:'Черновик',visible:'Видим',hidden:'Скрыт'}[p.sandboxVisibility]||'Исходная витрина'))+'</div><h3 style="margin-top:20px">Компетенции</h3>'+((p.tags||[]).length?p.tags.map(t=>'<span class="ent101-chip">'+e(t)+'</span>').join(''):adm10Note('Не указаны'))+['bio','history','products','offer','need'].filter(k=>p[k]).map(k=>'<div class="ent101-field"><small>'+({bio:'Биография',history:'История',products:'Продукты и услуги',offer:'Чем полезен',need:'Кого ищет'}[k])+'</small><p>'+e(p[k])+'</p></div>').join(''),
  relations:()=>rel.length?rel.map(x=>'<div class="adm10-row"><div class="ent101-related">'+ent101Media(x)+'<div><strong>'+e(x.name)+'</strong><small>'+e(x.type==='people'?'Человек':'Компания')+'</small></div></div>'+adm10Btn(ent101URL(x.id).replace('&amp;','&'),'Карточка')+'</div>').join(''):empty(),
  requests:()=>(acl102Allowed('requests','create')?adm10Btn(req104URL()+'&new=1&'+(p.type==='people'?'person':'company')+'='+encodeURIComponent(p.id),'Создать обращение'):'')+(requests.length?requests.map(x=>record(x.title,adm10Dir(x)+' · '+req104Status(x),req104URL(x.id))).join(''):empty()),
- events:()=>events.length?events.map(x=>record(x.title,(x.demo?'Учебный пример · ':'')+x.date,ev91URL(x))).join(''):empty(),
+ events:()=>typeof e110ProfileHTML==='function'?e110ProfileHTML(p):events.length?events.map(x=>record(x.title,(x.demo?'Учебный пример · ':'')+x.date,ev91URL(x))).join(''):empty(),
  media:()=>articles.length?articles.map(x=>record(x.title,x.state,news92Link(x))).join(''):empty(),
  tasks:()=>(acl102Allowed('tasks','create')?adm10Btn(task103URL()+'&new=1&link='+encodeURIComponent('entity:'+p.id),'Создать задачу'):'')+(tasks.length?tasks.map(x=>record(x.title,x.status,task103URL(x.id))).join(''):empty())
  };

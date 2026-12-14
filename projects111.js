@@ -9,9 +9,9 @@ const p111Find=id=>p111Projects.find(p=>p.id===id);
 const p111Admin=(a='edit')=>acl102ScopesFor(acl102User(),'projects',a).includes('all');
 const p111Ctx=p=>({direction:'Проекты',assigneeId:p.ownerId,owner:p.ownerId});
 const p111Committees=p=>[p.committee,...(p.coCommittees||[])].filter(Boolean);
-const p111Can=(p,a='read')=>acl102Allowed('projects',a,p111Ctx(p))||(a==='read'&&acl102ScopesFor(acl102User(),'projects','read').includes('direction')&&p111Committees(p).some(id=>acl102User().committees.includes(id)));
+const p111Can=(p,a='read')=>!!p&&(acl102Allowed('projects',a,p111Ctx(p))||(a==='read'&&acl102ScopesFor(acl102User(),'projects','read').includes('direction')&&p111Committees(p).some(id=>acl102User().committees.includes(id))));
 const p111Rows=()=>p111Projects.filter(p=>p111Can(p));
-const p111TaskGate=(t,a='read')=>!t.projectId||!!p111Find(t.projectId)&&p111Can(p111Find(t.projectId),a==='read'?'read':'edit');
+const p111TaskGate=(t,a='read')=>!t.projectId||!!p111Find(t.projectId)&&p111Can(p111Find(t.projectId),a==='read'?'read':'edit')&&(a==='read'||p111Open(p111Find(t.projectId)));
 const p111Tasks=p=>acl102Tasks().filter(t=>t.projectId===p.id);
 const p111Events=p=>e110Rows().filter(e=>e.projectId===p.id);
 const p111Requests=p=>acl102Requests().filter(r=>r.projectId===p.id||(p.requestIds||[]).includes(r.id));
@@ -40,8 +40,9 @@ function p111IdeaCan(i,a='read'){
  return p111Admin(a)||a==='read'&&(i.author===acl102Current||i.committee&&acl102User().committees.includes(i.committee))||a==='create'&&acl102Allowed('projects','read');
 }
 const p111EligibleRequest=r=>req104Can(r)&&!req104Sensitive(r)&&adm10Dir(r)==='Комитеты'&&r.purpose==='initiative';
+function p111ValidateRequest(next,old){if(old&&p111Ideas.some(i=>i.requestId===old.id)){if(next.status!==old.status||next.requesterId!==old.requesterId||adm10Dir(next)!==adm10Dir(old)||acl102RequestContext(next).committee!==acl102RequestContext(old).committee)return 'Инициатива уже зарегистрирована. Решение фиксируется в разделе проектов.';}return '';}
 function p111IdeaFromRequest(r){
- if(!p111EligibleRequest(r)||!req104Can(r,'edit')||!p111Admin()||!c106MemberVerified(r))return 'Требуется проверенное членство и право администрации.';
+ if(!p111EligibleRequest(r)||req104Closed(r)||!req104Can(r,'edit')||!p111Admin()||!c106MemberVerified(r))return 'Требуется проверенное членство и право администрации.';
  const old=p111Ideas.find(i=>i.requestId===r.id);if(old)return old;
  const i={id:p111ID(p111Ideas,'idea-'),name:r.title,desc:r.description||'',committee:acl102RequestContext(r).committee,author:acl102Current,personId:r.requesterId||'',requestId:r.id,status:'Поступила',decision:'',history:[]};p111Ideas.push(i);p111Log(i,'Создана из обращения','№'+r.id);req104Log(r,'Зарегистрирована инициатива '+i.id);return i;
 }
@@ -52,7 +53,7 @@ function p111Decide(i,status,note){
 function p111Convert(i){
  if(!p111Admin('create')||!p111IdeaCan(i,'edit')||i.status!=='Принята'||i.projectId)return 'Создание проекта доступно только из принятой инициативы.';
  const r=i.requestId?dir86Queue.find(r=>r.id===i.requestId):null;
- if(r&&(!p111EligibleRequest(r)||!req104Can(r,'edit')||!c106MemberVerified(r)))return 'Исходное обращение больше недоступно или членство не подтверждено.';
+ if(r&&(!p111EligibleRequest(r)||req104Closed(r)||r.projectId||!req104Can(r,'edit')||!c106MemberVerified(r)))return 'Исходное обращение больше недоступно или членство не подтверждено.';
  const p=p111Base(p111ID(p111Projects,'project-'),i.name,i.desc,{committee:i.committee,goal:i.decision,requestIds:r?[r.id]:[]});
  p111Projects.push(p);i.projectId=p.id;p111Log(i,'Создан проект',p.id);p111Log(p,'Создан из инициативы',i.id);
  if(r){r.projectId=p.id;r.status='Завершено';r.outcome='Инициатива принята, создан проект.';r.closedAt=new Date().toISOString();req104Log(r,'Создан проект '+p.id);}
@@ -84,7 +85,7 @@ function p111IdeasView(el){
 function p111Save(p,v){
  if(!p111Can(p,'edit')||!p111Open(p))return 'Проект закрыт или недоступен.';
  if(!p111States.includes(v.status)||!v.goal.trim()||v.start&&!m105ValidDate(v.start)||v.due&&!m105ValidDate(v.due)||v.start&&v.due&&v.due<v.start)return 'Укажите цель, корректные сроки и статус.';
- if(!p111Program(p)&&!v.name.trim())return 'Укажите название.';
+ if(!p111Program(p)&&(!v.name.trim()||p111Projects.some(x=>x!==p&&p111Title(x).toLowerCase()===v.name.trim().toLowerCase())))return 'Укажите уникальное название.';
  if(['Завершен','Отменен'].includes(v.status)&&!v.result.trim())return 'Для закрытия зафиксируйте результат или причину.';
  if(v.status==='Завершен'&&(p.stages.some(s=>!s.done)||adm10Tasks.some(t=>t.projectId===p.id&&!['Выполнена','Отменена'].includes(t.status))))return 'Сначала завершите этапы и задачи.';
  if(p111Admin()){if(v.committee&&!com87Data.some(c=>c.id===v.committee)||v.coCommittees.some(id=>!com87Data.some(c=>c.id===id))||v.coCommittees.includes(v.committee)||v.ownerId&&!acl102Users.some(u=>u.active&&u.id===v.ownerId))return 'Проверьте комитеты и руководителя.';p.committee=v.committee;p.coCommittees=[...new Set(v.coCommittees)];p.ownerId=v.ownerId;}

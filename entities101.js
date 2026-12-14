@@ -33,7 +33,7 @@ function ent101Render(el,p){
  requests:()=>requests.length?requests.map(x=>record(x.title||'Обращение',adm10Dir(x)+' · '+x.status,adm10Link('requests','&id='+x.id))).join(''):empty(),
  events:()=>events.length?events.map(x=>record(x.title,(x.demo?'Учебный пример · ':'')+x.date,ev91URL(x))).join(''):empty(),
  media:()=>articles.length?articles.map(x=>record(x.title,x.state,news92Link(x))).join(''):empty(),
- tasks:()=>tasks.length?tasks.map(x=>record(x.title,x.status,adm10Link('tasks'))).join(''):empty()
+ tasks:()=>(acl102Allowed('tasks','create')?adm10Btn(task103URL()+'&new=1&link='+encodeURIComponent('entity:'+p.id),'Создать задачу'):'')+(tasks.length?tasks.map(x=>record(x.title,x.status,task103URL(x.id))).join(''):empty())
  };
  const tabs=[['overview','Профиль'],['relations','Связи · '+rel.length],['requests','Обращения · '+requests.length],['events','Мероприятия · '+events.length],['media','Публикации · '+articles.length],['tasks','Задачи · '+tasks.length]];
  el.innerHTML=adm10Btn(adm10Link('directory'),'К справочнику')+'<section class="adm10-panel" style="margin-top:16px"><div class="ent101-head">'+ent101Media(p)+'<div><small>'+e(p.type==='people'?'Человек':'Компания')+' · '+e(p.id)+'</small><h2>'+e(p.name)+'</h2><p>'+e(p.desc)+'</p><p class="adm10-muted">'+e(ent101Status(p))+'</p>'+adm10Btn(p.id+'.html','Публичный профиль')+'</div></div><div class="ent101-tabs">'+tabs.map(([id,n])=>'<button class="adm10-btn" data-ent-tab="'+id+'" type="button">'+e(n)+'</button>').join('')+'</div><div id="ent101-body"></div></section>'+adm10Note('Единый источник данных — справочник. Учебные изменения доступны через кнопку «Редактировать» и действуют до перезагрузки.');

@@ -88,14 +88,16 @@ function b112Incoming(){
  for(const c of com87Data)for(const m of c.adminMaterials||[])rows.push({source:c.id,name:c.name,m,title:m.title,text:m.text||'',key:'committee:'+c.id+':'+m.id});
  for(const p of p111Projects)for(const m of p.materials.filter(x=>x.type==='media'))rows.push({source:p.id,name:p111Title(p),m,title:m.title,text:m.note||''});
  for(const e of e110All())for(const m of e.materials||[])if(m.type==='Публикация')rows.push({source:e.id,name:e.title,m,title:m.title,text:m.note||''});
+ for(const r of acl102Requests().filter(r=>adm10Dir(r)==='Бизнес-медиа'&&!req104Sensitive(r)&&(!req104Closed(r)||r.publicationId)))rows.push({source:r.id,name:'Обращение №'+r.id,m:r,title:r.title,text:r.description||'',request:true});
  return rows;
 }
 function b112Accept(x){
  if(!b112Can(null,'create')||!x||!b112Incoming().some(y=>y.m===x.m)||x.m.publicationId)return 'Материал уже принят или нет права.';
- const r=b112New();Object.assign(r,{title:x.title,body:x.text,links:[x.source],state:'Черновик'});news92.push(r);x.m.publicationId=r.id;if(x.m.state==='На рассмотрении')x.m.state='Принят в работу';b112Log(r,'Принят входящий материал',x.name);return r;
+ if(x.request&&(!req104Can(x.m,'edit')||req104Closed(x.m)||req104Sensitive(x.m)))return 'Нет права на обработку обращения.';
+ const r=b112New();Object.assign(r,{title:x.title,body:x.text,links:x.request?[x.m.requesterId,x.m.companyId].filter(id=>id&&dir86Data.some(p=>p.id===id)):[x.source],state:'Черновик'});news92.push(r);x.m.publicationId=r.id;if(x.request){x.m.status='Завершено';x.m.outcome='Материал принят редакцией в работу. Публикация не подтверждена.';x.m.closedAt=new Date().toISOString();req104Log(x.m,'Создан черновик публикации '+r.id);}if(x.m.state==='На рассмотрении')x.m.state='Принят в работу';b112Log(r,'Принят входящий материал',x.name);return r;
 }
 function b112Inbox(el){
- const E=b112E,rows=b112Incoming();el.innerHTML=adm10Panel('Входящие материалы',b112Table(['Источник','Материал','Статус',''],rows.map((x,i)=>[E(x.name),E(x.title),E(x.m.publicationId?'Принят':'Ожидает'),x.m.publicationId?adm10Btn(b112Card({id:x.m.publicationId}),'Карточка'):b112Can(null,'create')?'<button class="adm10-btn" data-accept="'+i+'">Принять</button>':'']))+'<p role="alert"></p>'+adm10Note('Материалы комитетов, проектов и мероприятий. Запросы членов поступают через общий реестр обращений.'));
+ const E=b112E,rows=b112Incoming();el.innerHTML=adm10Panel('Входящие материалы',b112Table(['Источник','Материал','Статус',''],rows.map((x,i)=>[E(x.name),E(x.title),E(x.m.publicationId?'Принят':'Ожидает'),x.m.publicationId?adm10Btn(b112Card({id:x.m.publicationId}),'Карточка'):b112Can(null,'create')?'<button class="adm10-btn" data-accept="'+i+'">Принять</button>':'']))+'<p role="alert"></p>'+adm10Note('Материалы комитетов, проектов, мероприятий и обращения, направленные в бизнес-медиа. Принятие материала не означает публикацию.'));
  el.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>{const r=b112Accept(rows[Number(b.dataset.accept)]);if(typeof r==='string'){el.querySelector('[role=alert]').textContent=r;return;}go(b112Card(r));});
 }
 function b112Categories(el){

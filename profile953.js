@@ -17,12 +17,18 @@ function profile953Setup(){
  const st=document.createElement('style');st.textContent='.person-media{width:100%;aspect-ratio:4/3;min-width:0;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#f2f6fb;box-sizing:border-box;padding:10px;flex-shrink:0}.person-media img{width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain;object-position:center center;display:block;border-radius:10px}.person-media [hidden]{display:none!important}.person-media-fallback{display:grid;place-items:center;width:100%;height:100%}.person-media-fallback svg{width:54px;height:54px}.dir-profile-top>.person-media{max-width:220px}.home95-profile>.person-media{aspect-ratio:3/4}.home95-profile>.person-media img{aspect-ratio:auto;padding:0;object-fit:contain;border-radius:10px}.page-team .leadership-grid.person-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.person-card>div:not(.person-media){width:100%;min-width:0}.person-card .textlink{margin-top:auto}@media(max-width:900px){.page-team .leadership-grid.person-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.page-team .leadership-grid.person-grid{grid-template-columns:minmax(0,1fr)}}';document.head.append(st);
  // All legacy person cards refer to their canonical directory entity.
  for(const [key,page] of Object.entries(pages)){
-  if(!page.main||!/(data-dir-id="person-|dir-profile-top|leadership-grid)/.test(page.main))continue;
+  if(!page.main||!/(data-dir-id="person-|data-mentor="person-|dir-profile-top|leadership-grid)/.test(page.main))continue;
   const d=new DOMParser().parseFromString(page.main,'text/html');
   let changed=false;
   for(const node of d.querySelectorAll('article[data-dir-id]')){
    const p=profile953Find(node.dataset.dirId);if(!p||p.type!=='people')continue;
    node.outerHTML=profile953Card(p);changed=true;
+  }
+  for(const node of d.querySelectorAll('article[data-mentor]')){
+   const p=profile953Find(node.dataset.mentor);if(!p||p.type!=='people')continue;
+   if(node.firstElementChild)node.firstElementChild.outerHTML=profile953Media(p);
+   const name=node.querySelector('h3');if(name)name.textContent=p.name;
+   changed=true;
   }
   const p=profile953Find(key);
   if(p?.type==='people'){

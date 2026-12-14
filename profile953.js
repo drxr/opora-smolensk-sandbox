@@ -10,7 +10,7 @@ function profile953Media(person){
 function profile953Card(person){
  const p=typeof person==='string'?profile953Find(person):person;if(!p)return '';
  const e=profile953Esc,roles=(p.roles||[]).join(' · ');
- const status=p.status==='demo-member'?'Член · учебный пример':p.communityVerified===true?'Участник сообщества':'Статус членства не подтвержден';
+ const status=p.status==='demo-profile'?'Учебный профиль':p.status==='demo-member'?'Член · учебный пример':p.communityVerified===true?'Участник сообщества':'Статус членства не подтвержден';
  return '<article class="company dir-card person-card" data-dir-id="'+e(p.id)+'">'+profile953Media(p)+'<div>'+(roles?'<span class="tag">'+e(roles)+'</span>':'')+'<h3>'+e(p.name)+'</h3>'+(p.desc?'<p>'+e(p.desc)+'</p>':'')+'<p class="dir-status">'+e(status)+'</p></div><a class="textlink" href="'+e(p.id)+'.html">Профиль →</a></article>';
 }
 function profile953Setup(){

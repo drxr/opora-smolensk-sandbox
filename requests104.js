@@ -89,5 +89,6 @@ function req104Detail(el,r){
  if(typeof n108Is==='function'&&n108Is(r))n108Append(el,r);
  if(typeof c109Is==='function'&&c109Is(r))c109Append(el,r);
  if(typeof p111AppendRequest==='function')p111AppendRequest(el,r);
+ if(typeof b112Card==='function'&&r.publicationId&&news92.some(x=>x.id===r.publicationId&&b112Can(x)))el.insertAdjacentHTML('beforeend',adm10Panel('Бизнес-медиа',adm10Btn(b112Card({id:r.publicationId}),'Связанная публикация')));
 }
 function req104Init(el){const q=params(),id=q.get('id');if(id){const r=acl102Requests().find(x=>String(x.id)===id);if(!r){el.innerHTML=adm10Panel('Обращение недоступно',adm10Btn(req104URL(),'К реестру'));return;}if(q.get('edit')==='1')req104Editor(el,r);else req104Detail(el,r);return;}if(q.get('new')==='1')req104Editor(el);else req104List(el)}

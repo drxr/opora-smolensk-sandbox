@@ -17,13 +17,14 @@ function adm10Setup(){
 function adm10Init(){
  const root=document.querySelector('#adm10-root');if(!root)return;
  const q=params(),section=adm10Nav.some(n=>n[0]===q.get('section'))?q.get('section'):'desk',title=adm10Nav.find(n=>n[0]===section)[1],e=adm10E;
- root.innerHTML='<aside class="adm10-side"><div class="adm10-brand">ОПОРА РОССИИ<small>Смоленск · Рабочее пространство</small></div><nav class="adm10-nav">'+adm10Nav.filter(([id])=>acl102Allowed(id)).map(([id,n,icon])=>'<a '+(section===id?'class="active" aria-current="page"':'')+' href="'+adm10Link(id)+'"><i aria-hidden="true">'+icon+'</i>'+n+'</a>').join('')+'</nav></aside><div class="adm10-main"><header class="adm10-top"><div><small>Административная панель · 10.5.1</small><h1>'+title+'</h1></div>'+adm10Btn('index.html','На сайт')+'</header><div class="adm10-notice">Учебная песочница. Без авторизации, постоянного хранения и реальных персональных данных. Изменения действуют до перезагрузки. Не используйте для реальной работы.</div><div id="adm10-content"></div></div>';
+ root.innerHTML='<aside class="adm10-side"><div class="adm10-brand">ОПОРА РОССИИ<small>Смоленск · Рабочее пространство</small></div><nav class="adm10-nav">'+adm10Nav.filter(([id])=>acl102Allowed(id)).map(([id,n,icon])=>'<a '+(section===id?'class="active" aria-current="page"':'')+' href="'+adm10Link(id)+'"><i aria-hidden="true">'+icon+'</i>'+n+'</a>').join('')+'</nav></aside><div class="adm10-main"><header class="adm10-top"><div><small>Административная панель · 10.6.1</small><h1>'+title+'</h1></div>'+adm10Btn('index.html','На сайт')+'</header><div class="adm10-notice">Учебная песочница. Без авторизации, постоянного хранения и реальных персональных данных. Изменения действуют до перезагрузки. Не используйте для реальной работы.</div><div id="adm10-content"></div></div>';
  acl102Switch(root);
  const el=root.querySelector('#adm10-content'),queue=()=>acl102Requests(),tasks=()=>acl102Tasks();
  if(!acl102Allowed(section)){el.innerHTML=adm10Panel('Раздел недоступен',adm10Note('В учебном режиме текущей учетной записи нет разрешения на просмотр этого раздела. Выберите другой режим.'));return;}
  if(section==='settings'){acl102Settings(el);return;}
  if(section==='desk'){task103Desk(el);return;}
  if(section==='tasks'){task103Init(el);return;}
+ if(section==='committees'){try{if(typeof c106Init!=='function')throw new Error('Модуль комитетов не загружен');c106Init(el);}catch(err){console.error('Committee workspace:',err);el.innerHTML=adm10Panel('Не удалось открыть интерфейс комитетов',adm10Note(String(err?.message||err)));}return;}
  if(section==='membership'){try{if(typeof m105Init!=='function')throw new Error('Модуль членства не загружен');m105Init(el);}catch(err){console.error('Membership workspace:',err);el.innerHTML=adm10Panel('Не удалось открыть интерфейс членства',adm10Note(String(err?.message||err)));}return;}
  if(section==='requests'){
   try{if(typeof req104Init!=='function')throw new Error('Модуль обращений не загружен');req104Init(el);if(!el.innerHTML.trim())throw new Error('Модуль не сформировал содержимое');}

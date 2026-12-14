@@ -11,7 +11,7 @@ const acl102Work=(section,scope='direction')=>({desk:acl102Grant(),tasks:acl102G
 const acl102Roles=[
  acl102Role('super','Суперадминистратор',acl102All),
  acl102Role('head','Руководитель организации',acl102Read),
- acl102Role('directorate','Исполнительная дирекция',{...acl102Read,tasks:acl102Grant('all',['read','create','edit']),requests:acl102Grant('all',['read','create','edit']),directory:acl102Grant('all',['read','create','edit']),membership:acl102Grant('all',['read','create','edit']),committees:acl102Grant('all',['read','create','edit','publish'])}),
+ acl102Role('directorate','Исполнительная дирекция',{...acl102Read,tasks:acl102Grant('all',['read','create','edit']),requests:acl102Grant('all',['read','create','edit']),directory:acl102Grant('all',['read','create','edit']),membership:acl102Grant('all',['read','create','edit']),committees:acl102Grant('all',['read','create','edit','publish']),mentoring:acl102Grant('all',['read','create','edit','publish'])}),
  acl102Role('committee','Председатель комитета',acl102Work('committees')),
  acl102Role('legal','Специалист по защите бизнеса',{...acl102Work('legal'),requests:acl102Grant('direction',['read','create','edit','sensitive'])}),
  acl102Role('concierge','Деловой консьерж',acl102Work('concierge')),
@@ -26,6 +26,7 @@ const acl102Users=[
  {id:'committee-demo',name:'Учебный председатель',roles:['committee'],active:true,personId:'',directions:['Комитеты'],committees:['committee-mentoring'],owner:'Сотрудник 3'},
  {id:'legal-demo',name:'Учебный специалист защиты',roles:['legal'],active:true,personId:'',directions:['Защита бизнеса'],committees:[],owner:'Сотрудник 2'},
  {id:'concierge-demo',name:'Учебный консьерж',roles:['concierge'],active:true,personId:'',directions:['Деловой консьерж'],committees:[],owner:'Консьерж 1'},
+ {id:'mentor-demo',name:'Учебный координатор наставничества',roles:['mentor'],active:true,personId:'',directions:['Наставничество'],committees:[],owner:'Координатор наставничества'},
  {id:'editor-demo',name:'Учебный редактор',roles:['editor'],active:true,personId:'',directions:['Бизнес-медиа'],committees:[],owner:''},
  {id:'analyst-demo',name:'Учебный аналитик',roles:['analyst'],active:true,personId:'',directions:[],committees:[],owner:''}
 ];

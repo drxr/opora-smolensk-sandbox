@@ -1,0 +1,22 @@
+/* 9.5.1 — two linked public directory profiles; no assumed membership or consent. */
+function k3DirectorySetup(){
+ const e=org94Esc;
+ const source='https://smol-opora.ru/опора-россии-смоленск-на-бизнес-мис/';
+ const p={id:'person-evgenov',name:'Константин Евгенов',type:'people',cat:'IT и телекоммуникации',sub:'Автоматизация',tags:['Автоматизация бизнеса','IT-интеграция'],status:'example',desc:'Предприниматель, представитель IT-компании KIII (К3).',aliases:'Константин Евгенов KIII К3 Ка-Три',related:['company-k3']};
+ const c={id:'company-k3',name:'KIII (К3)',type:'companies',cat:'IT и телекоммуникации',sub:'Автоматизация',tags:['Автоматизация бизнеса','IT-интеграция','1С','iiko','ПланФикс','IT-аутсорсинг'],status:'example',desc:'IT-интегратор: автоматизация ресторанов, торговли и бизнес-процессов, внедрение учетных систем и IT-обслуживание.',aliases:'К3 K3 KIII Ка-Три Константин Евгенов',related:['person-evgenov'],website:'https://k3-67.ru/'};
+ const avatar=x=>x.type==='people'?'<div class="dir-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#17477d" stroke-width="1.5"><circle cx="24" cy="16" r="8"/><path d="M8 43v-5a16 16 0 0 1 32 0v5"/></svg></div>':'<div class="monogram company-logo" aria-hidden="true">KIII</div>';
+ const card=x=>'<article class="company dir-card" data-dir-id="'+x.id+'">'+avatar(x)+'<div><h3>'+e(x.name)+'</h3><p class="dir-status">Статус членства не подтвержден</p><p>'+e(x.desc)+'</p></div><a class="textlink" href="'+x.id+'.html">'+(x.type==='people'?'О человеке':'О компании')+' →</a></article>';
+ const sec=(title,body)=>'<section class="inner-section dir86"><div class="wrap"><div class="section-top"><h2>'+title+'</h2></div>'+body+'</div></section>';
+ const profile=(x,other,extra)=>'<div class="wrap pagehead functional"><div class="crumb"><a href="index.html">Главная</a> / <a href="people.html?view='+x.type+'">Люди и компании</a> / '+e(x.name)+'</div><h1>'+e(x.name)+'</h1><p class="intro">'+(x.type==='people'?'Профиль предпринимателя':'Профиль компании')+'</p></div><section class="inner-section dir86"><div class="wrap"><div class="dir-profile-top">'+avatar(x)+'<div><p class="dir-status">Статус членства не подтвержден</p><p>'+e(x.desc)+'</p><p>'+e(x.cat)+' · '+e(x.sub)+'</p><div class="dir-tags">'+x.tags.map(t=>'<span>'+e(t)+'</span>').join('')+'</div></div></div></div></section>'+extra+sec(x.type==='people'?'Связанные компании':'Люди компании','<div class="company-grid dir-grid">'+card(other)+'</div>')+sec('Деловое знакомство','<div class="info-panel"><p>Укажите цель знакомства. Контакт согласовывается с обеими сторонами.</p><a class="btn" href="requests.html?scenario=intro&amp;target='+x.id+'">Запросить знакомство →</a></div><a class="textlink" href="people.html?view='+x.type+'">Вернуться в справочник →</a>');
+ dir86Data.push(p,c);
+ pages[p.id]={...pages['person-demo-basic'],title:p.name+' — ОПОРА РОССИИ',main:profile(p,c,sec('Участие в жизни сообщества','<div class="reading"><p>В августе 2024 года представлял KIII на бизнес-миссии смоленской Опоры России в Тюмени. Сведения о текущей должности и членстве уточняются.</p><a class="textlink" target="_blank" rel="noopener" href="'+source+'">Публикация регионального отделения ↗</a></div>'))};
+ pages[c.id]={...pages['company-demo'],title:c.name+' — ОПОРА РОССИИ',main:profile(c,p,sec('Продукты и услуги','<div class="reading"><ul><li>Автоматизация ресторанов и магазинов, iiko и онлайн-кассы.</li><li>Внедрение и сопровождение 1С.</li><li>Настройка ПланФикс и автоматизация бизнес-процессов.</li><li>IT-аутсорсинг и торговое оборудование.</li></ul><a class="textlink" href="'+c.website+'" target="_blank" rel="noopener">Официальный сайт k3-67.ru ↗</a></div>'))};
+ pages.people.main=pages.people.main.replace('id="dir-grid">','id="dir-grid">'+card(p)+card(c));
+ const options=[...new Set([...p.tags,...c.tags])].map(t=>'<option value="'+e(t)+'">'+e(t)+'</option>').join('');
+ pages.people.main=pages.people.main.replace('<option value="">Все компетенции</option>','<option value="">Все компетенции</option>'+options);
+ for(const x of [p,c]){
+  searchIndex.push({url:x.id+'.html',title:x.name,desc:x.desc,keywords:[x.aliases,x.cat,x.sub,...x.tags].join(' '),content:x.desc});
+  news92Targets.push({id:x.id,name:x.name});
+  pages[x.id].main+='<section class="inner-section news92" id="news92-related" hidden><div class="wrap"><div class="section-top"><h2>Связанные публикации</h2></div><div id="news92-related-list"></div></div></section>';
+ }
+}

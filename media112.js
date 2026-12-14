@@ -65,7 +65,7 @@ function b112Editor(el,r,isNew=false){
  el.querySelectorAll('[data-version]').forEach(b=>b.onclick=()=>{const v=r.versions[Number(b.dataset.version)];el.querySelector('#b112-version-preview').innerHTML=news92Article({...r,...v.data},true);});
  b112PhotoView(el.querySelector('#b112-photos'),r);b112ChannelView(el.querySelector('#b112-channels'),r);
 }
-function b112MediaAllowed(a){return b112Can(null,'publish')||a.actor===acl102Current||e110Rows().some(e=>e110Gallery(e).some(g=>g.assetId===a.id))||p111Rows().some(p=>p.gallery.some(g=>g.assetId===a.id));}
+function b112MediaAllowed(a){if(!site114Image(a)||a.imported&&!a.reusable)return false;return site114Public(a)||b112Can(null,'publish')||a.actor===acl102Current||e110Rows().some(e=>e110Gallery(e).some(g=>g.assetId===a.id))||p111Rows().some(p=>p.gallery.some(g=>g.assetId===a.id));}
 async function b112Upload(r,files){
  if(!b112Edit(r))return 'Нет разрешения.';const actor=acl102Current;let n=0;b112Version(r);
  for(const f of files){if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)||f.size>12*1024*1024)continue;const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');if(actor!==acl102Current||!b112Edit(r))return 'Права изменились.';let a=e110Media.find(x=>x.hash===hash);if(!a){if(e110Media.reduce((n,x)=>n+x.size,0)+f.size>100*1024*1024)continue;a={id:'photo-'+(e110Media.length+1),hash,url:URL.createObjectURL(f),size:f.size,name:f.name,actor};e110Media.push(a);}if(r.photoIds.includes(a.id))continue;r.photoIds.push(a.id);n++;}

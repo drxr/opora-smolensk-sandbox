@@ -17,7 +17,7 @@ const c106Tasks=c=>acl102Tasks().filter(t=>acl102TaskContext(t).committee===c.id
 const c106Requests=c=>acl102Requests().filter(r=>adm10Dir(r)==='Комитеты'&&acl102RequestContext(r).committee===c.id);
 const c106Events=c=>ev91Data.filter(x=>x.committee===c.id&&(x.state==='Опубликовано'||(typeof e110Can==='function'?e110Can(x):acl102Allowed('events','read',{direction:'Мероприятия',committee:c.id,owner:x.org}))));
 const c106News=c=>news92.filter(x=>(x.links||[]).includes(c.id)&&(news92Public(x)||acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner})));
-const c106Projects=c=>c.projects||[];
+const c106Projects=c=>typeof p111Rows==='function'?p111Rows().filter(p=>p111Committees(p).includes(c.id)).map(p=>({...p,name:p111Title(p),url:p111Card(p),desc:p.sourceUnverified?'Статус уточняется':p.desc})):c.projects||[];
 const c106Log=(c,action,detail)=>{(c.adminHistory??=[]).unshift({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log('Комитет: '+action,c.id)};
 const c106MemberVerified=r=>!!r.requesterId&&r.membership==='Подтверждено'&&!!r.membershipPeriodId&&r.membershipPeriodId===m105Active(r.requesterId)?.id;
 const c106RequestGate=(r,action='read')=>adm10Dir(r)!=='Комитеты'||c106Admin('edit')||acl102ScopesFor(acl102User(),'requests',action).includes('all')||c106MemberVerified(r);
@@ -128,7 +128,7 @@ function c106Init(el){
  case 'plan':c106Plan(body,[c]);break;
  case 'requests':c106RequestView(body,c106Requests(c),c);break;
  case 'tasks':c106TasksView(body,c);break;
- case 'projects':body.innerHTML=adm10Panel('Проекты и инициативы',c106Projects(c).map(x=>c106Row(x.name,x.desc,x.url)).join('')||c106Empty())+adm10Note('Единый реестр проектов будет реализован отдельно.');break;
+ case 'projects':body.innerHTML=adm10Panel('Проекты и инициативы',c106Projects(c).map(x=>c106Row(x.name,x.desc,x.url)).join('')||c106Empty());break;
  case 'events':body.innerHTML=adm10Panel('Мероприятия',c106Events(c).map(x=>c106Row(x.title,m105Date(x.date)+' · '+x.state,typeof e110Can==='function'&&e110Can(x)?e110Card(x):ev91URL(x))).join('')||c106Empty());break;
  case 'media':c106Materials(body,c);break;
  case 'docs':c106Docs(body,c);break;

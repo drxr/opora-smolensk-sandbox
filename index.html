@@ -1069,6 +1069,7 @@ function c109Add(r,id){
 }
 function c109Consent(r,c,v){
  if(!c109Req(r,'edit')||req104Closed(r)||!c109Candidates(r).includes(c)||!con90Consent.includes(v.requesterConsent)||!con90Consent.includes(v.candidateConsent))return 'Нет разрешения или неверное согласие.';
+ if((v.requesterConsent==='Согласие'||v.candidateConsent==='Согласие')&&(!c109Initiator(r)||!c109Profile(c.profileId)||c109Initiator(r)===c.profileId))return 'Сначала сопоставьте обе стороны с разными профилями справочника.';
  if(c.contactAt&&(v.requesterConsent!=='Согласие'||v.candidateConsent!=='Согласие'))return 'Согласие, на основании которого уже состоялось знакомство, сохранено в истории. Для прекращения дальнейшей работы отметьте отказ от продолжения.';
  Object.assign(c,{requesterConsent:v.requesterConsent,candidateConsent:v.candidateConsent,note:String(v.note||'').trim(),stopped:!!v.stopped});
  if(!c.contactAt&&['Подбор','Уточнение','Новый'].includes(r.status))r.status='Согласование';

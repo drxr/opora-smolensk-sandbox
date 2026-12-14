@@ -30,7 +30,7 @@ function task103Links(){
  for(const r of acl102Requests())rows.push({key:'request:'+r.id,name:'Обращение №'+r.id+' — '+r.title,direction:adm10Dir(r),committee:acl102RequestContext(r).committee,request:r.id,url:adm10Link('requests','&id='+r.id)});
  if(acl102ScopesFor(acl102User(),'directory','read').includes('all'))for(const p of dir86Data)rows.push({key:'entity:'+p.id,name:(p.type==='people'?'Человек: ':'Компания: ')+p.name,entityId:p.id,url:'admin.html?section=directory&id='+encodeURIComponent(p.id)});
  for(const x of ev91Data)if(acl102Allowed('events','read',{direction:'Мероприятия',owner:x.org}))rows.push({key:'event:'+x.id,name:'Мероприятие: '+x.title,direction:'Мероприятия',eventId:x.id,url:ev91URL(x)});
- for(const key of Object.keys(pages).filter(k=>k.startsWith('committee-')&&k!=='committee-request'))if(acl102Allowed('committees','read',{direction:'Комитеты',committee:key}))rows.push({key:'committee:'+key,name:'Комитет: '+pages[key].title.split(' — ')[0],direction:'Комитеты',committee:key,url:key+'.html'});
+ for(const c of com87Data)if(acl102Allowed('committees','read',{direction:'Комитеты',committee:c.id}))rows.push({key:'committee:'+c.id,name:'Комитет: '+c.name,direction:'Комитеты',committee:c.id,url:typeof c106URL==='function'?c106URL(c.id,'tasks'):c.id+'.html'});
  for(const x of news92)if(acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner}))rows.push({key:'news:'+x.id,name:'Публикация: '+x.title,direction:'Бизнес-медиа',newsId:x.id,url:news92Public(x)?news92Link(x):adm10Link('media')});
  for(const x of org94Docs)if(acl102Allowed('site','read',{direction:'Администрация'}))rows.push({key:'document:'+x.id,name:'Документ: '+x.title,direction:'Администрация',documentId:x.id,url:'documents.html'});
  return rows;

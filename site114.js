@@ -18,7 +18,7 @@ function site114Refs(a){
  for(const p of dir86Data)if(p.mediaAssetId===id)out.push({type:'profile',obj:p,label:p.name,url:adm10Link('directory','&id='+encodeURIComponent(p.id)),public:ent103Visible(p)});
  for(const e of e110All())if(e.coverId===id||e110Gallery(e).some(g=>g.assetId===id))out.push({type:'event',obj:e,label:e.title,url:adm10Link('events'),public:!e.demo&&!String(e.id).startsWith('demo-')&&e.state==='Опубликовано'&&e110Gallery(e).some(g=>g.assetId===id&&g.public)});
  for(const p of p111Projects)if((p.gallery||[]).some(g=>g.assetId===id))out.push({type:'project',obj:p,label:p.title,url:adm10Link('projects'),public:false});
- for(const r of news92)if(r.coverId===id||r.site114LegacyCover===id||r.site114VideoId===id||(r.photoIds||[]).includes(id)||Object.values(r.channels||{}).some(c=>c.assetId===id))out.push({type:'news',obj:r,label:r.title,url:b112Card(r),public:!r.demo&&news92Public(r)});
+ for(const r of news92)if(r.coverId===id||r.site114LegacyCover===id||r.site114VideoId===id||(r.photoIds||[]).includes(id)||Object.values(r.channels||{}).some(c=>c.asset===id))out.push({type:'news',obj:r,label:r.title,url:b112Card(r),public:!r.demo&&news92Public(r)&&(r.coverId===id||r.site114LegacyCover===id||r.site114VideoId===id||(r.photoIds||[]).includes(id))});
  if(site113Published.heroPhoto===id||site113Published.heroPhoto===a.url)out.push({type:'home',label:'Главная страница',url:adm10Link('site'),public:true});
  else if(site113Draft.heroPhoto===id||site113Draft.heroPhoto===a.url)out.push({type:'home',label:'Черновик главной',url:adm10Link('site'),public:false});
  return out;

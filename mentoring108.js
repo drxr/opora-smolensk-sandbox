@@ -45,7 +45,7 @@ function n108Setup(){
  if(!dir86Queue.some(n108Is))dir86Queue.push({id:Math.max(0,...dir86Queue.map(r=>Number(r.id)||0))+1,kind:'mentoring',purpose:'match',title:'Учебный запрос: подбор наставника',source:'Вручную',requesterId:'person-demo-basic',owner:'Не назначен',status:'Новый',createdAt:new Date().toISOString(),description:'Учебный пример. Требуется подобрать наставника.',outcome:'',history:[]});
 }
 function n108ValidateGeneral(next,old){
- if(old&&n108Is(old)&&(old.mentorSessionId||old.mentorStage==='Кандидат в наставники рассмотрен'))return 'Заявка обработана. Продолжайте работу в разделе наставничества.';
+ if(old&&n108Is(old)&&(req104Closed(old)||old.mentorSessionId||old.mentorStage==='Кандидат в наставники рассмотрен'))return 'Заявка обработана. Продолжайте работу в разделе наставничества.';
  if(n108Is(next)&&req104Closed(next))return 'Закрывайте заявку через карточку наставничества с фиксацией результата.';
  if(old&&n108Is(old)&&next.status!==old.status)return 'Измените этап в карточке наставничества.';
  if(old&&n108Is(old)&&!n108Is(next)&&old.mentorStage)return 'Заявка уже обрабатывается в наставничестве.';

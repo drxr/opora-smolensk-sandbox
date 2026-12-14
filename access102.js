@@ -12,11 +12,11 @@ const acl102Roles=[
  acl102Role('super','Суперадминистратор',acl102All),
  acl102Role('head','Руководитель организации',acl102Read),
  acl102Role('directorate','Исполнительная дирекция',{...acl102Read,tasks:acl102Grant('all',['read','create','edit']),requests:acl102Grant('all',['read','create','edit']),directory:acl102Grant('all',['read','create','edit']),membership:acl102Grant('all',['read','create','edit']),committees:acl102Grant('all',['read','create','edit','publish']),mentoring:acl102Grant('all',['read','create','edit','publish']),concierge:acl102Grant('all',['read','create','edit']),events:acl102Grant('all',['read','create','edit','publish','export'])}),
- acl102Role('committee','Председатель комитета',{...acl102Work('committees'),events:acl102Grant('direction',['read','create','edit'])}),
+ acl102Role('committee','Председатель комитета',{...acl102Work('committees'),events:acl102Grant('direction',['read','create','edit','export'])}),
  acl102Role('legal','Специалист по защите бизнеса',{...acl102Work('legal'),requests:acl102Grant('direction',['read','create','edit','sensitive'])}),
  acl102Role('concierge','Деловой консьерж',acl102Work('concierge')),
  acl102Role('mentor','Координатор наставничества',acl102Work('mentoring')),
- acl102Role('organizer','Организатор мероприятий',{...acl102Work('events'),events:acl102Grant('assigned',['read','create','edit'])}),
+ acl102Role('organizer','Организатор мероприятий',{...acl102Work('events'),events:acl102Grant('assigned',['read','create','edit','export'])}),
  acl102Role('editor','Редактор',{desk:acl102Grant(),directory:acl102Grant(),media:acl102Grant('all',['read','create','edit','publish']),site:acl102Grant('all',['read','edit','publish'])}),
  acl102Role('analyst','Аналитик',{desk:acl102Grant(),analytics:acl102Grant('all',['read','export'])})
 ];

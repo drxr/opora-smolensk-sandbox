@@ -15,11 +15,11 @@ const c106Roster=c=>c.adminRoster??=[];
 const c106Active=c=>c106Roster(c).filter(x=>!x.end&&m105Active(x.personId));
 const c106Tasks=c=>acl102Tasks().filter(t=>acl102TaskContext(t).committee===c.id);
 const c106Requests=c=>acl102Requests().filter(r=>adm10Dir(r)==='Комитеты'&&acl102RequestContext(r).committee===c.id);
-const c106Events=c=>ev91Data.filter(x=>x.committee===c.id&&acl102Allowed('events','read',{direction:'Мероприятия',committee:c.id,owner:x.org}));
-const c106News=c=>news92.filter(x=>(x.links||[]).includes(c.id)&&acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner}));
+const c106Events=c=>ev91Data.filter(x=>x.committee===c.id&&(x.state==='Опубликовано'||acl102Allowed('events','read',{direction:'Мероприятия',committee:c.id,owner:x.org})));
+const c106News=c=>news92.filter(x=>(x.links||[]).includes(c.id)&&(news92Public(x)||acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner})));
 const c106Projects=c=>c.projects||[];
 const c106Log=(c,action,detail)=>{(c.adminHistory??=[]).unshift({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log('Комитет: '+action,c.id)};
-const c106MemberVerified=r=>!!r.requesterId&&r.membership==='Подтверждено'&&r.membershipPeriodId===m105Active(r.requesterId)?.id;
+const c106MemberVerified=r=>!!r.requesterId&&r.membership==='Подтверждено'&&!!r.membershipPeriodId&&r.membershipPeriodId===m105Active(r.requesterId)?.id;
 const c106RequestGate=(r,action='read')=>adm10Dir(r)!=='Комитеты'||c106Admin('edit')||acl102ScopesFor(acl102User(),'requests',action).includes('all')||c106MemberVerified(r);
 function c106ValidateRequest(candidate,old){
  if(adm10Dir(candidate)!=='Комитеты')return '';

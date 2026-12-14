@@ -11,7 +11,7 @@ const task103URL=(id='')=>adm10Link('tasks',id?'&id='+encodeURIComponent(id):'')
 const task103Owner=t=>acl102Users.find(u=>u.id===t.assigneeId)?.name||t.owner||'Не назначен';
 const task103Author=t=>acl102Users.find(u=>u.id===t.authorId)?.name||'Не указан';
 const task103Own=(t,u=acl102User())=>!!u&&(t.assigneeId?t.assigneeId===u.id:!!u.owner&&t.owner===u.owner);
-const task103Can=(t,action='read')=>acl102Allowed('tasks',action,acl102TaskContext(t));
+const task103Can=(t,action='read')=>acl102Allowed('tasks',action,acl102TaskContext(t))&&(typeof l107TaskGate!=='function'||l107TaskGate(t,action));
 const task103Audit=(t,action,detail)=>{(t.history??=[]).unshift({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log(action,'Задача №'+t.id)};
 const task103Sort=(a,b)=>Number(task103Open(b))-Number(task103Open(a))||Number(task103Overdue(b))-Number(task103Overdue(a))||(a.due||'9999').localeCompare(b.due||'9999')||task103Priorities.indexOf(b.priority)-task103Priorities.indexOf(a.priority)||b.id-a.id;
 function task103Setup(){
@@ -167,6 +167,7 @@ function task103Editor(el,t=null,opts={}){
   if(!title||!adm10States.includes(status)||!task103Priorities.includes(priority)||status==='Выполнена'&&!result||get('due')&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(get('due'))){error.textContent='Укажите название, допустимый срок и результат для выполненной задачи.';return;}
   if(get('assignee')&&(!assignee||!assignee.active&&assignee.id!==t?.assigneeId)){error.textContent='Выберите активного исполнителя.';return;}
   const next={title,status,priority,result,description:get('description'),due:get('due'),direction:linked?.direction||(keep?t.direction:get('direction')),assigneeId:assignee?.id||'',owner:assignee?(assignee.owner||assignee.name):'Не назначен',request:keep?t.request:linked?.request,entityId:keep?t.entityId:linked?.entityId,eventId:keep?t.eventId:linked?.eventId,newsId:keep?t.newsId:linked?.newsId,documentId:keep?t.documentId:linked?.documentId,committee:keep?t.committee:linked?.committee};
+  if(typeof l107TaskProtected==='function'&&(l107TaskProtected(next)||t&&l107TaskProtected(t))){next.legalConfidential=true;if(t&&l107TaskProtected(t)&&(next.direction!=='Защита бизнеса'||next.request!==t.request)){error.textContent='Закрытую задачу нельзя вывести из защищенного направления или отвязать от обращения.';return;}}
   const action=t?'edit':'create';
   if(t&&!task103Can(t,'edit')||!task103Can(next,action)||!task103Can(next,'read')){error.textContent='Новая область задачи или исполнитель не входят в ваши разрешения.';return;}
   const x=t||{id:Math.max(0,...adm10Tasks.map(x=>x.id))+1,authorId:u.id,createdAt:new Date().toISOString(),comments:[],history:[]};

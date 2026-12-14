@@ -3,8 +3,8 @@ const b112E=adm10E,b112States=['Черновик','В редактуре','На 
 const b112Channels=['ВКонтакте','Telegram','Email-рассылка'];
 const b112URL=(tab='overview',extra='')=>adm10Link('media','&tab='+tab+extra);
 const b112Card=r=>b112URL('publications','&id='+encodeURIComponent(r.id));
-const b112Can=(r,a='read')=>acl102Allowed('media',a,{direction:'Бизнес-медиа',owner:r?.owner,assigneeId:r?.ownerId});
-const b112Edit=r=>b112Can(r,'edit')&&(!news92Public(r)&&r.state!=='Запланировано'||b112Can(r,'publish'));
+const b112Can=(r,a='read')=>acl102Allowed('media',a,r?{direction:'Бизнес-медиа',owner:r.owner,assigneeId:r.ownerId}:null);
+const b112Edit=r=>b112Can(r,'edit')&&(!news92Public(r)&&!['Запланировано','Согласовано','Архив'].includes(r.state)||b112Can(r,'publish'));
 const b112Rows=()=>news92.filter(r=>b112Can(r));
 const b112Field=(...a)=>m105Field(...a),b112Input=(...a)=>m105Input(...a),b112Select=(...a)=>m105Select(...a),b112Table=(...a)=>m105Table(...a),b112End=()=>m105FormEnd(),b112Err=(f,s)=>m105Err(f,s);
 const b112Area=(k,n,v='')=>'<label class="m105-wide">'+b112E(n)+'<textarea name="'+k+'" maxlength="50000">'+b112E(v)+'</textarea></label>';
@@ -12,8 +12,8 @@ const b112Opts=a=>a.map(x=>[x,x]);
 const b112Empty=()=>adm10Note('Нет доступных записей.');
 const b112Row=(n,meta,url)=>'<div class="adm10-row"><div><strong>'+b112E(n)+'</strong><small>'+b112E(meta||'')+'</small></div>'+adm10Btn(url,'Карточка')+'</div>';
 const b112Log=(r,action,detail='')=>{(r.adminHistory??=[]).push({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log('Бизнес-медиа: '+action,r.id);};
-const b112Keys=['title','summary','body','format','cats','links','cover','gallery','video','documents','author','seoTitle','seoDescription','socialCover','date','pin','state','coverId','photoIds','slug','socialText','channels','ownerId'];
-const b112Snapshot=r=>Object.fromEntries(b112Keys.map(k=>[k,JSON.parse(JSON.stringify(r[k]??null))]));
+const b112Keys=['title','summary','body','format','cats','links','cover','gallery','video','documents','author','seoTitle','seoDescription','socialCover','date','pin','state','coverId','photoIds','photoCaptions','slug','socialText','channels','ownerId'];
+const b112Snapshot=r=>Object.fromEntries(b112Keys.filter(k=>r[k]!==undefined).map(k=>[k,JSON.parse(JSON.stringify(r[k]))]));
 const b112Version=r=>{(r.versions??=[]).push({at:new Date().toISOString(),actor:acl102Current,data:b112Snapshot(r)});};
 const b112AssetURL=id=>e110Asset(id)?.url||'';
 const b112Cover=r=>b112AssetURL(r.coverId)||news92URL(r.cover);
@@ -27,14 +27,14 @@ function b112Setup(){
  if(!news92Categories.includes('Истории предпринимателей'))news92Categories.push('Истории предпринимателей');
  for(const r of news92){r.adminHistory??=[];r.versions??=[];r.photoIds??=[];r.photoCaptions??={};r.channels??={};}
 }
-const b112New=()=>({id:'publication-'+Date.now(),title:'',summary:'',body:'',format:'Новость',cats:[],links:[],cover:'',gallery:'',video:'',documents:'',author:'',seoTitle:'',seoDescription:'',socialCover:'',date:'',pin:false,state:'Черновик',coverId:'',photoIds:[],photoCaptions:{},channels:{},slug:'',socialText:'',ownerId:acl102Current,adminHistory:[],versions:[]});
+const b112New=()=>({id:'publication-'+Date.now()+'-'+(news92.length+1),title:'',summary:'',body:'',format:'Новость',cats:[],links:[],cover:'',gallery:'',video:'',documents:'',author:'',seoTitle:'',seoDescription:'',socialCover:'',date:'',pin:false,state:'Черновик',coverId:'',photoIds:[],photoCaptions:{},channels:{},slug:'',socialText:'',ownerId:acl102Current,adminHistory:[],versions:[]});
 function b112Save(r,v,isNew=false){
  if(isNew?!b112Can(r,'create'):!b112Edit(r))return 'Нет права на изменение.';
  if(!v.title.trim()||!news92Formats.includes(v.format)||!b112States.includes(v.state)||v.cats.some(x=>!news92Categories.includes(x)))return 'Проверьте заголовок, формат, рубрики и статус.';
  const publish=['Запланировано','Опубликовано'].includes(v.state),approved=['Согласовано','Запланировано','Опубликовано','Архив'].includes(v.state);
  if(approved&&!b112Can(r,'publish'))return 'Согласование, публикация и архивирование доступны администрации.';
  if(publish&&(!v.summary.trim()||!v.body.trim()||!v.cats.length))return 'Для публикации заполните анонс, текст и рубрики.';
- if(publish&&r.state!=='Согласовано'&&r.state!=='Запланировано'&&r.state!=='Опубликовано')return 'Сначала согласуйте публикацию.';
+ if(publish&&(isNew||r.state!=='Согласовано'&&r.state!=='Запланировано'&&r.state!=='Опубликовано'))return 'Сначала согласуйте публикацию.';
  if(v.date&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v.date)||v.date&&!Number.isFinite(Date.parse(v.date+'+03:00')))return 'Проверьте дату публикации.';
  if(v.state==='Запланировано'&&(!v.date||Date.parse(v.date+'+03:00')<=Date.now()))return 'Запланированная публикация должна иметь будущую дату.';
  if(v.state==='Опубликовано'&&v.date&&Date.parse(v.date+'+03:00')>Date.now())return 'Для будущей даты используйте планирование.';
@@ -91,7 +91,7 @@ function b112Incoming(){
  return rows;
 }
 function b112Accept(x){
- if(!b112Can(null,'create')||x.m.publicationId)return 'Материал уже принят или нет права.';
+ if(!b112Can(null,'create')||!x||!b112Incoming().some(y=>y.m===x.m)||x.m.publicationId)return 'Материал уже принят или нет права.';
  const r=b112New();Object.assign(r,{title:x.title,body:x.text,links:[x.source],state:'Черновик'});news92.push(r);x.m.publicationId=r.id;if(x.m.state==='На рассмотрении')x.m.state='Принят в работу';b112Log(r,'Принят входящий материал',x.name);return r;
 }
 function b112Inbox(el){

@@ -1375,12 +1375,18 @@ function p111IdeaFromRequest(r){
 }
 function p111Decide(i,status,note){
  if(!p111IdeaCan(i,'edit')||!p111IdeaStates.includes(status)||i.projectId||!note.trim())return 'Укажите решение; инициатива с проектом не изменяется.';
- i.status=status;i.decision=note.trim();p111Log(i,'Решение',status+' · '+note);return '';
+ const r=i.requestId?dir86Queue.find(r=>r.id===i.requestId):null;
+ if(i.status==='Отклонена'&&r&&req104Closed(r))return 'Исходное обращение уже закрыто.';
+ if(r&&req104Closed(r))return 'Исходное обращение закрыто.';
+ i.status=status;i.decision=note.trim();p111Log(i,'Решение',status+' · '+note);
+ if(r&&status==='Отклонена'){r.status='Закрыт без результата';r.outcome='Инициатива отклонена: '+i.decision;r.closedAt=new Date().toISOString();req104Log(r,'Инициатива отклонена');}
+ return '';
 }
 function p111Convert(i){
  if(!p111Admin('create')||!p111IdeaCan(i,'edit')||i.status!=='Принята'||i.projectId)return 'Создание проекта доступно только из принятой инициативы.';
  const r=i.requestId?dir86Queue.find(r=>r.id===i.requestId):null;
  if(r&&(!p111EligibleRequest(r)||req104Closed(r)||r.projectId||!req104Can(r,'edit')||!c106MemberVerified(r)))return 'Исходное обращение больше недоступно или членство не подтверждено.';
+ if(p111Projects.some(p=>p111Title(p).trim().toLowerCase()===i.name.trim().toLowerCase()))return 'Проект с таким названием уже существует. Проверьте существующий реестр.';
  const p=p111Base(p111ID(p111Projects,'project-'),i.name,i.desc,{committee:i.committee,goal:i.decision,requestIds:r?[r.id]:[]});
  p111Projects.push(p);i.projectId=p.id;p111Log(i,'Создан проект',p.id);p111Log(p,'Создан из инициативы',i.id);
  if(r){r.projectId=p.id;r.status='Завершено';r.outcome='Инициатива принята, создан проект.';r.closedAt=new Date().toISOString();req104Log(r,'Создан проект '+p.id);}
@@ -1401,7 +1407,7 @@ function p111New(el,idea=false){
 function p111IdeaView(el,i){
  const E=p111E;
  el.innerHTML=adm10Panel(i.name,'<div class="ent101-fields">'+p111Field('Статус',E(i.status))+p111Field('Комитет',E(com87Data.find(c=>c.id===i.committee)?.name||'—'))+p111Field('Инициатор',i.personId?m105LinkProfile(i.personId):E(m105User(i.author)))+'</div><p class="r104-text">'+E(i.desc)+'</p><strong class="p111-heading">Решение</strong><p class="r104-text">'+E(i.decision||'Не принято')+'</p>'+(i.requestId?adm10Btn(req104URL(i.requestId),'Исходное обращение'):'')+(i.projectId&&p111Can(p111Find(i.projectId))?adm10Btn(p111Card(p111Find(i.projectId)),'Проект'):''))+p111History(i);
- if(!p111IdeaCan(i,'edit')||i.projectId)return;
+ if(!p111IdeaCan(i,'edit')||i.projectId||i.requestId&&req104Closed(dir86Queue.find(r=>r.id===i.requestId)))return;
  el.insertAdjacentHTML('beforeend',adm10Panel('Рассмотрение','<form class="m105-form">'+p111Select('status','Статус',p111Opts(p111IdeaStates),i.status)+p111Area('note','Комментарий / решение',i.decision||'')+p111End()+'</form>')+(i.status==='Принята'&&p111Admin('create')?adm10Panel('Реализация','<button class="adm10-btn" id="p111-convert">Создать проект</button><p role="alert" class="p111-note"></p>'):''));
  const f=el.querySelector('form');f.onsubmit=ev=>{ev.preventDefault();const err=p111Decide(i,f.elements.status.value,f.elements.note.value);if(err)return p111Err(f,err);p111IdeaView(el,i);};const b=el.querySelector('#p111-convert');if(b)b.onclick=()=>{const r=p111Convert(i);if(typeof r==='string'){b.nextElementSibling.textContent=r;return;}go(p111Card(r));};
 }

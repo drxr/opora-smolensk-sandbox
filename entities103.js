@@ -44,6 +44,7 @@ function ent103RefreshSearch(){
  for(const p of dir86Data.filter(ent103Visible))searchIndex.push({url:p.id+'.html',title:p.name,desc:p.desc||'',keywords:[p.cat,p.sub,p.aliases,...(p.tags||[])].filter(Boolean).join(' '),content:[p.desc,p.name].filter(Boolean).join(' '),ent103:true});
 }
 function ent103BeforePage(key){
+ if(!ent103Log.length)return;
  const main=document.querySelector('main'),p=profile953Find(key);
  if(p&&!ent103Visible(p)){main.innerHTML='<div class="wrap pagehead"><h1>Профиль недоступен</h1><a href="people.html">К справочнику →</a></div>';return;}
  if(p?.sessionNew){main.innerHTML=ent103RecordPage(p);document.title=p.name+' — ОПОРА РОССИИ';return;}
@@ -81,11 +82,11 @@ function ent103Editor(el,p=null){
  const showMedia=()=>{const src=field('clearMedia').checked?'':ent103Url(field('media').value)||(p?.type==='people'?p?.photo:p?.logo)||'';el.querySelector('#ent103-preview').innerHTML=src?'<img class="ent103-preview" src="'+e(src)+'" alt="Предварительный просмотр" onerror="this.hidden=true">':'';};
  field('cat').onchange=showSub;field('type').onchange=()=>{showLinks();showDup()};field('name').oninput=showDup;field('media').oninput=showMedia;field('clearMedia').onchange=showMedia;showSub();showLinks();showDup();showMedia();
  f.onsubmit=event=>{event.preventDefault();const fd=new FormData(f),name=String(fd.get('name')||'').trim(),web=ent103Url(String(fd.get('website')||'').trim()),media=ent103Url(String(fd.get('media')||'').trim()),error=el.querySelector('#ent103-error');if(!name||web===null||media===null){error.textContent='Укажите название и корректные HTTPS-адреса.';return;}if(ent103Dup(name,type(),p?.id).length&&(!isNew||!fd.has('allowDuplicate'))){error.textContent='Есть одноименный профиль. Проверьте совпадение или подтвердите создание учебного дубликата.';return;}
- const x=p||{id:'session-'+(type()==='people'?'person':'company')+'-'+(++ent103Seq),type:type(),status:'example',sessionNew:true,verified:false,approved:false,communityVerified:false,related:[]};const keys=['name','desc','cat','sub','aliases','website','tags','sandboxVisibility','photo','logo','related'];const before=JSON.stringify(keys.map(k=>x[k]));
+ const x=p||{id:'session-'+(type()==='people'?'person':'company')+'-'+(++ent103Seq),type:type(),status:'demo-profile',sessionNew:true,verified:false,approved:false,communityVerified:false,related:[]};const keys=['name','desc','cat','sub','aliases','website','tags','sandboxVisibility','photo','logo','related'];const before=JSON.stringify(keys.map(k=>x[k]));
  Object.assign(x,{name,desc:String(fd.get('desc')||'').trim(),cat:String(fd.get('cat')||''),sub:String(fd.get('sub')||''),aliases:String(fd.get('aliases')||'').trim(),website:web,tags:ent103Split(fd.get('tags')),sandboxVisibility:String(fd.get('visibility')||'draft'),sessionEdited:true});
  const mediaKey=x.type==='people'?'photo':'logo';if(fd.has('clearMedia'))x[mediaKey]='';else if(media)x[mediaKey]=media;
  if(isNew)dir86Data.push(x);const oldRelated=ent101Related(x).map(y=>y.id);ent103SetLinks(x,fd.getAll('related'));for(const id of new Set([...oldRelated,...x.related])){const y=profile953Find(id);if(y){y.sessionEdited=true;ent103Hist(y.id,'Связи','Обновлена связь с '+x.id)}}
- if(x.sessionNew)ent103Register(x);if(before!==JSON.stringify(keys.map(k=>x[k]))||isNew)ent103Hist(x.id,isNew?'Создание':'Редактирование','Основные сведения, изображение, связи или видимость');ent103RefreshSearch();go(ent103Link(x.id));
+ if(x.sessionNew)ent103Register(x);if(before!==JSON.stringify(keys.map(k=>x[k]))||isNew){const prev=JSON.parse(before),labels={name:'Название',desc:'Описание',cat:'Отрасль',sub:'Подкатегория',aliases:'Поисковые названия',website:'Сайт',tags:'Компетенции',sandboxVisibility:'Видимость',photo:'Фото',logo:'Логотип',related:'Связи'};const changes=keys.filter((k,i)=>JSON.stringify(prev[i]??null)!==JSON.stringify(x[k]??null)).map(k=>labels[k]);ent103Hist(x.id,isNew?'Создание':'Редактирование',changes.length?'Изменено: '+changes.join(', '):'Создан учебный профиль');}ent103RefreshSearch();go(ent103Link(x.id));
  };
 }
 function ent103History(el,p){

@@ -15,7 +15,7 @@ const c106Roster=c=>c.adminRoster??=[];
 const c106Active=c=>c106Roster(c).filter(x=>!x.end&&m105Active(x.personId));
 const c106Tasks=c=>acl102Tasks().filter(t=>acl102TaskContext(t).committee===c.id);
 const c106Requests=c=>acl102Requests().filter(r=>adm10Dir(r)==='Комитеты'&&acl102RequestContext(r).committee===c.id);
-const c106Events=c=>ev91Data.filter(x=>x.committee===c.id&&(x.state==='Опубликовано'||acl102Allowed('events','read',{direction:'Мероприятия',committee:c.id,owner:x.org})));
+const c106Events=c=>ev91Data.filter(x=>x.committee===c.id&&(x.state==='Опубликовано'||(typeof e110Can==='function'?e110Can(x):acl102Allowed('events','read',{direction:'Мероприятия',committee:c.id,owner:x.org}))));
 const c106News=c=>news92.filter(x=>(x.links||[]).includes(c.id)&&(news92Public(x)||acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner})));
 const c106Projects=c=>c.projects||[];
 const c106Log=(c,action,detail)=>{(c.adminHistory??=[]).unshift({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log('Комитет: '+action,c.id)};
@@ -91,7 +91,7 @@ function c106RequestView(el,rows,c){
  const e=c106E;
  el.innerHTML=adm10Panel('Обращения', (c&&c106Admin()&&acl102Allowed('requests','create')?adm10Btn(req104URL()+'&new=1&kind=committee&committee='+encodeURIComponent(c.id),'Создать обращение'):'')+adm10Note('Обработка после проверки действующего членства администрацией.')+c106Table(['Обращение','Комитет','Заявитель','Членство','Статус','Ответственный',''],rows.map(r=>['<a href="'+e(req104URL(r.id))+'">'+e(r.title)+'</a>',e(c106Find(acl102RequestContext(r).committee)?.name||'—'),e(c106Name(r.requesterId)),e(c106MemberVerified(r)?'Подтверждено':r.membership==='Не подтверждено'?'Не подтверждено':'Требует проверки'),e(req104Status(r)),e(req104Owner(r)),adm10Btn(req104URL(r.id),'Карточка')])));
 }
-function c106PlanRows(c){return [...c106Tasks(c).map(t=>({title:t.title,date:t.due?.slice(0,10)||'',type:'Задача',status:t.status,url:task103URL(t.id)})),...c106Events(c).map(x=>({title:x.title,date:x.date||'',type:'Мероприятие',status:x.state||'',url:ev91URL(x)})),...c106Projects(c).map(x=>({title:x.name,date:x.due||'',type:'Проект',status:x.status||'Статус не задан',url:x.url||''}))];}
+function c106PlanRows(c){return [...c106Tasks(c).map(t=>({title:t.title,date:t.due?.slice(0,10)||'',type:'Задача',status:t.status,url:task103URL(t.id)})),...c106Events(c).map(x=>({title:x.title,date:x.date||'',type:'Мероприятие',status:x.state||'',url:typeof e110Can==='function'&&e110Can(x)?e110Card(x):ev91URL(x)})),...c106Projects(c).map(x=>({title:x.name,date:x.due||'',type:'Проект',status:x.status||'Статус не задан',url:x.url||''}))];}
 function c106Plan(el,committees){
  const rows=committees.flatMap(c=>c106PlanRows(c).map(x=>({...x,committee:c.name})));
  el.innerHTML=adm10Panel('План работы','<div class="adm10-filters"><select id="c106-plan-view"><option value="list">Список</option><option value="calendar">Календарь</option></select><input id="c106-month" type="month" value="'+task103Date().slice(0,7)+'"></div><div id="c106-plan"></div>');
@@ -129,7 +129,7 @@ function c106Init(el){
  case 'requests':c106RequestView(body,c106Requests(c),c);break;
  case 'tasks':c106TasksView(body,c);break;
  case 'projects':body.innerHTML=adm10Panel('Проекты и инициативы',c106Projects(c).map(x=>c106Row(x.name,x.desc,x.url)).join('')||c106Empty())+adm10Note('Единый реестр проектов будет реализован отдельно.');break;
- case 'events':body.innerHTML=adm10Panel('Мероприятия',c106Events(c).map(x=>c106Row(x.title,m105Date(x.date)+' · '+x.state,ev91URL(x))).join('')||c106Empty());break;
+ case 'events':body.innerHTML=adm10Panel('Мероприятия',c106Events(c).map(x=>c106Row(x.title,m105Date(x.date)+' · '+x.state,typeof e110Can==='function'&&e110Can(x)?e110Card(x):ev91URL(x))).join('')||c106Empty());break;
  case 'media':c106Materials(body,c);break;
  case 'docs':c106Docs(body,c);break;
  case 'history':body.innerHTML=adm10Panel('История изменений',c106Table(['Дата','Действие','Сотрудник','Подробности'],(c.adminHistory||[]).map(h=>[c106E(req104Date(h.at)),c106E(h.action),c106E(m105User(h.actor)),c106E(h.detail)])));break;

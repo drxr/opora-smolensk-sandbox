@@ -9,6 +9,7 @@ const e110Ctx=e=>({direction:e.org==='Комитет'?'Комитеты':'Мер
 const e110Can=(e,a='read')=>acl102Allowed('events',a,e110Ctx(e));
 const e110Admin=()=>acl102ScopesFor(acl102User(),'events','publish').includes('all');
 const e110Rows=()=>e110All().filter(e=>e110Can(e));
+const e110TaskGate=t=>!t.eventId||!!e110Find(t.eventId)&&e110Can(e110Find(t.eventId));
 const e110Person=id=>dir86Data.find(p=>p.id===id&&p.type==='people');
 const e110Name=id=>m105Directory()?dir86Data.find(p=>p.id===id)?.name||'Не сопоставлен':'Недоступен';
 const e110Profile=id=>m105Directory()&&dir86Data.some(p=>p.id===id)?m105LinkProfile(id):e110E(e110Name(id));
@@ -42,17 +43,17 @@ function e110Settings(e,v){
  if(!e110Can(e,'edit')||e.archive)return 'Нет права на изменение.';
  const admin=e110Admin(),category=ev91ResolveCategory(v.category,v.custom),amount=ev91PriceValue(v.price,v.amount),capacity=v.capacity===''?null:Number(v.capacity),regs=e110Regs(e),live=regs.filter(r=>!['Отказано','Отменена'].includes(r.state));
  if(!v.title.trim()||!v.desc.trim()||!m105ValidDate(v.date)||!category||!ev91Org.includes(v.org)||!ev91Modes.includes(v.mode)||!ev91Access.includes(v.access)||!['Бесплатно','Платно'].includes(v.price)||!ev91RegModes.includes(v.reg)||!ev91Approval.includes(v.approval)||!ev91Stages.includes(v.state))return 'Проверьте обязательные поля.';
- if(v.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)||v.endTime&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.endTime)||v.time&&v.endTime<v.time)||v.endDate&&(!m105ValidDate(v.endDate)||v.endDate<v.date)||v.deadline&&(!m105ValidDate(v.deadline)||v.deadline>v.date))return 'Проверьте даты и время.';
+ if(v.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)||v.endTime&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.endTime)||v.time&&(!v.endDate||v.endDate===v.date)&&v.endTime<v.time)||v.endDate&&(!m105ValidDate(v.endDate)||v.endDate<v.date)||v.deadline&&(!m105ValidDate(v.deadline)||v.deadline>v.date))return 'Проверьте даты и время.';
  if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1||capacity<ev91Used(e)))return 'Лимит не может быть меньше подтвержденных регистраций.';
  if(v.price==='Платно'&&(amount===null||v.reg!=='Внешняя регистрация')||v.external&&!/^https:\/\/[^\s]+$/i.test(v.external)||v.state==='Опубликовано'&&v.reg==='Внешняя регистрация'&&!v.external)return 'Платные события — через внешнюю регистрацию, с ценой и HTTPS-ссылкой при публикации.';
  if(v.access!==e.access&&ev91Used(e)>0||v.reg!==e.reg&&live.length||!v.wait&&regs.some(r=>r.state==='Резерв'))return 'Нельзя менять условия при действующих регистрациях или отключать заполненный резерв.';
- if(v.org==='Комитет'&&!com87Data.some(c=>c.id===v.committee))return 'Выберите комитет.';
+ if(v.org==='Комитет'&&!com87Data.some(c=>c.id===v.committee&&(v.state!=='Опубликовано'||!c.adminDraft)))return 'Выберите комитет.';
  if(v.profile&&!dir86Data.some(p=>p.id===v.profile)||v.program&&!n108Programs.some(p=>p.id===v.program)&&v.program!=='mentor-programs')return 'Выберите существующий связанный объект.';
  if(!admin&&(v.org!==e.org||v.committee!==(e.committee||'')||v.ownerId!==(e.ownerId||'')))return 'Организатора и ответственного меняет администрация.';
  if(v.ownerId&&!acl102Users.some(u=>u.id===v.ownerId&&u.active))return 'Выберите активного ответственного.';
  if(e.heldAt&&(v.date!==e.date||v.access!==e.access||v.capacity!==String(e.capacity??'')))return 'После проведения нельзя менять дату, доступность или вместимость.';
  if(!admin&&v.state==='Опубликовано'&&e.state!=='Опубликовано')return 'Публикация доступна администрации.';
- const next={...e,...v,category,amount,capacity,committee:v.org==='Комитет'?v.committee:'',state:admin?v.state:'На согласовании'};
+ const next={...e,...v,category,amount,capacity,committee:v.org==='Комитет'?v.committee:'',state:admin?v.state:v.state==='Черновик'?'Черновик':'На согласовании'};
  if(!e110Can(next,'edit')||!e110Can(next))return 'Нет прав на выбранное мероприятие.';
  if(!ev91Cat.includes(category))ev91Cat.push(category);delete next.custom;Object.assign(e,next);e110Log(e,'Изменены настройки',e.state);return '';
 }
@@ -68,6 +69,7 @@ function e110Organization(el,e){
 }
 function e110RegChange(e,r,v){
  if(!e110Can(e,'edit')||e.archive||r.eventId!==e.id||!e110Regs(e).includes(r)||!ev91RStates.includes(v.state))return 'Нет разрешения или неверный статус.';
+ if(!m105Directory()&&v.personId!==(r.personId||''))return 'Нет права на изменение профиля.';
  if(v.personId&&!e110Person(v.personId)||v.personId&&e110Regs(e).some(x=>x!==r&&x.personId===v.personId&&!['Отказано','Отменена'].includes(x.state)))return 'Профиль не найден или уже зарегистрирован.';
  if(r.attendance&&r.attendance!=='Не отмечено'&&(v.state!=='Подтверждена'||v.personId!==r.personId))return 'Сначала сбросьте отметку посещения.';
  const verified=!!(v.personId&&m105Active(v.personId)),invited=!!v.invited;
@@ -85,7 +87,7 @@ function e110AddReg(e,id,invited=false){
 function e110Attend(e,r,status){
  if(!e110Can(e,'edit')||e.archive||r.eventId!==e.id||!e110Regs(e).includes(r)||r.state!=='Подтверждена'||!e110Attendance.includes(status)||e.date>task103Date())return 'Отметка доступна с даты мероприятия только подтвержденным участникам.';
  r.attendance=status;r.attendedAt=status==='Присутствовал'?(r.attendedAt||new Date().toISOString()):'';r.attendanceActor=acl102Current;
- if(status==='Присутствовал')r.memberAtVisit=r.verified===true;else delete r.memberAtVisit;
+ if(status==='Присутствовал')r.memberAtVisit=r.personId?!!m105Active(r.personId):undefined;else delete r.memberAtVisit;
  e110Log(e,'Посещение','№'+r.id+' · '+status);return '';
 }
 function e110Participants(el,e,attendance=false){
@@ -99,21 +101,23 @@ function e110Participants(el,e,attendance=false){
 function e110SetPhoto(e,p,v){
  if(!e110Can(e,'edit')||!e110Gallery(e).includes(p))return 'Нет разрешения.';
  if(v.links.some(id=>!dir86Data.some(x=>x.id===id))||v.newsId&&!news92.some(x=>String(x.id)===v.newsId&&(news92Public(x)||acl102Allowed('media','read',{direction:'Бизнес-медиа',owner:x.owner}))))return 'Выберите доступные связанные записи.';
+ if(p.public&&!e110Admin())return 'Опубликованную фотографию редактирует администрация.';
  if(v.public!==p.public&&!e110Admin())return 'Публикация фотографий доступна администрации.';
  if(v.cover&&!e110Admin())return 'Обложку утверждает администрация.';
  if(v.cover&&!v.public)return 'Обложка должна быть публичной.';
  Object.assign(p,{caption:v.caption.trim(),links:v.links,newsId:v.newsId,public:v.public});
- if(v.cover)e.coverId=p.assetId;else if(e.coverId===p.assetId)e.coverId='';
+ if(v.cover)e.coverId=p.assetId;else if(e110Admin()&&e.coverId===p.assetId)e.coverId='';
  e110Log(e,'Изменена фотография',p.assetId);return '';
 }
 function e110Reorder(e,id,target){
- if(!e110Can(e,'edit'))return false;const rows=e110Gallery(e),a=rows.findIndex(x=>x.assetId===id),b=rows.findIndex(x=>x.assetId===target);if(a<0||b<0||a===b)return false;const [p]=rows.splice(a,1);rows.splice(b,0,p);e110Log(e,'Изменен порядок фотографий');return true;
+ if(!e110Can(e,'edit'))return false;const rows=e110Gallery(e),a=rows.findIndex(x=>x.assetId===id),b=rows.findIndex(x=>x.assetId===target);if(a<0||b<0||a===b||!e110Admin()&&(rows[a].public||rows[b].public))return false;const [p]=rows.splice(a,1);rows.splice(b,0,p);e110Log(e,'Изменен порядок фотографий');return true;
 }
 async function e110Upload(e,files){
  if(!e110Can(e,'edit'))return 'Нет разрешения.';
+ const actor=acl102Current;
  let count=0,skipped=0;
- for(const f of files){if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)||f.size>12*1024*1024){skipped++;continue;}const bytes=await f.arrayBuffer();if(!e110Can(e,'edit'))return 'Права изменились.';
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');if(!e110Can(e,'edit'))return 'Права изменились.';let a=e110Media.find(x=>x.hash===digest);
+ for(const f of files){if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)||f.size>12*1024*1024){skipped++;continue;}const bytes=await f.arrayBuffer();if(acl102Current!==actor||!e110Can(e,'edit'))return 'Права изменились.';
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');if(acl102Current!==actor||!e110Can(e,'edit'))return 'Права изменились.';let a=e110Media.find(x=>x.hash===digest);
  if(!a){if(e110Media.reduce((n,x)=>n+x.size,0)+f.size>100*1024*1024){skipped++;continue;}a={id:'photo-'+(e110Media.length+1),hash:digest,url:URL.createObjectURL(f),size:f.size,name:f.name,actor:acl102Current};e110Media.push(a);}
  if(e110Gallery(e).some(p=>p.assetId===a.id)){skipped++;continue;}e110Gallery(e).push({assetId:a.id,caption:'',links:[],newsId:'',public:false});count++;
  }
@@ -130,11 +134,11 @@ function e110GalleryView(el,e,notice=''){
 }
 function e110Results(el,e){
  const E=e110E,edit=e110Can(e,'edit')&&!e.archive,regs=e110Regs(e),present=e110Present(e),confirmed=ev91Used(e),scores=regs.filter(r=>r.attendance==='Присутствовал'&&Number(r.score)>=1&&Number(r.score)<=5);
- el.innerHTML=adm10Panel('Результаты','<div class="ent101-fields">'+e110Field('Проведение',e.heldAt?'Подтверждено':'Не подтверждено')+e110Field('Подтверждено',String(confirmed))+e110Field('Присутствовали',String(present.length))+e110Field('Посещаемость',confirmed?Math.round(present.length/confirmed*100)+'%':'—')+e110Field('Заполняемость',e.capacity>0?Math.round(present.length/e.capacity*100)+'%':'—')+e110Field('Средняя оценка',scores.length?(scores.reduce((n,r)=>n+Number(r.score),0)/scores.length).toFixed(1)+' / 5':'—')+'</div><p class="r104-text">'+E(e.results||'Итоги не зафиксированы')+'</p>'+adm10Note('Итоги сохраняются отдельно от публикации. Архивные записи без подтвержденных данных не считаются проведенными.'));
+ el.innerHTML=adm10Panel('Результаты','<div class="ent101-fields">'+e110Field('Проведение',e.heldAt?'Подтверждено':'Не подтверждено')+e110Field('Подтверждено',String(confirmed))+e110Field('Присутствовали',String(present.length))+e110Field('Посещаемость',confirmed?Math.round(present.length/confirmed*100)+'%':'—')+e110Field('Заполняемость',e.capacity>0?Math.round(present.length/e.capacity*100)+'%':'—')+e110Field('Средняя оценка',scores.length?(scores.reduce((n,r)=>n+Number(r.score),0)/scores.length).toFixed(1)+' / 5':'—')+'</div><p class="r104-text">'+E(e.adminResults||e.results||'Итоги не зафиксированы')+'</p>'+adm10Note('Итоги сохраняются отдельно от публикации. Архивные записи без подтвержденных данных не считаются проведенными.'));
  if(!edit)return;
- el.insertAdjacentHTML('beforeend',adm10Panel('Зафиксировать итоги','<form id="e110-results" class="m105-form">'+e110Area('results','Результаты',e.results||'')+e110Select('held','Проведение',[['no','Не подтверждено'],['yes','Проведено']],e.heldAt?'yes':'no')+e110End()+'</form>')+adm10Panel('Обратная связь','<form id="e110-feedback" class="m105-form">'+e110Select('person','Присутствовавший участник',present.map(r=>[String(r.id),'№'+r.id+' · '+e110Name(r.personId)]),'','Выберите')+e110Select('score','Оценка',e110Options(['1','2','3','4','5']),'5')+e110Area('note','Комментарий')+e110End()+'</form>'));
- const f=el.querySelector('#e110-results');f.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const held=f.elements.held.value==='yes',results=f.elements.results.value.trim();if(held&&(e.date>task103Date()||!results)||!held&&e.heldAt)return e110Err(f,'Укажите итоги после даты мероприятия. Подтвержденное проведение не сбрасывается.');e.results=results;if(held)e.heldAt??=new Date().toISOString();e110Log(e,'Сохранены итоги');e110Results(el,e);};
- const b=el.querySelector('#e110-feedback');b.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const r=present.find(x=>String(x.id)===b.elements.person.value),score=b.elements.score.value;if(!r||!['1','2','3','4','5'].includes(score))return e110Err(b,'Выберите участника и оценку.');r.score=score;r.feedback=b.elements.note.value.trim();e110Log(e,'Обратная связь','№'+r.id);e110Results(el,e);};
+ el.insertAdjacentHTML('beforeend',adm10Panel('Зафиксировать итоги','<form id="e110-results" class="m105-form">'+e110Area('results','Результаты',e.adminResults||e.results||'')+(e110Admin()?e110Select('public','Публикация итогов',[['no','Только внутри'],['yes','На сайте']],'no'):'')+e110Select('held','Проведение',[['no','Не подтверждено'],['yes','Проведено']],e.heldAt?'yes':'no')+e110End()+'</form>')+adm10Panel('Обратная связь','<form id="e110-feedback" class="m105-form">'+e110Select('person','Присутствовавший участник',present.map(r=>[String(r.id),'№'+r.id+' · '+e110Name(r.personId)]),'','Выберите')+e110Select('score','Оценка',e110Options(['1','2','3','4','5']),'5')+e110Area('note','Комментарий')+e110End()+'</form>'));
+ const f=el.querySelector('#e110-results');f.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const held=f.elements.held.value==='yes',results=f.elements.results.value.trim();if(held&&(e.date>task103Date()||!results)||!held&&e.heldAt)return e110Err(f,'Укажите итоги после даты мероприятия. Подтвержденное проведение не сбрасывается.');e.adminResults=results;if(e110Admin()&&f.elements.public?.value==='yes')e.results=results;if(held)e.heldAt??=new Date().toISOString();e110Log(e,'Сохранены итоги');e110Results(el,e);};
+ const b=el.querySelector('#e110-feedback');b.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const r=e110Present(e).find(x=>String(x.id)===b.elements.person.value),score=b.elements.score.value;if(!r||!['1','2','3','4','5'].includes(score))return e110Err(b,'Выберите участника и оценку.');r.score=score;r.feedback=b.elements.note.value.trim();e110Log(e,'Обратная связь','№'+r.id);e110Results(el,e);};
 }
 function e110Materials(el,e){
  const rows=e.materials??=[],edit=e110Can(e,'edit');el.innerHTML=adm10Panel('Материалы',e110Table(['Название','Тип','Примечание'],rows.map(x=>[x.title,x.type,x.note].map(e110E)))+adm10Note('Документы и видео — учет описаний; фотографии загружаются во вкладке «Фотогалерея».'));

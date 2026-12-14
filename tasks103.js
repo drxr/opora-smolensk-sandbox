@@ -11,7 +11,7 @@ const task103URL=(id='')=>adm10Link('tasks',id?'&id='+encodeURIComponent(id):'')
 const task103Owner=t=>acl102Users.find(u=>u.id===t.assigneeId)?.name||t.owner||'Не назначен';
 const task103Author=t=>acl102Users.find(u=>u.id===t.authorId)?.name||'Не указан';
 const task103Own=(t,u=acl102User())=>!!u&&(t.assigneeId?t.assigneeId===u.id:!!u.owner&&t.owner===u.owner);
-const task103Can=(t,action='read')=>acl102Allowed('tasks',action,acl102TaskContext(t))&&(typeof l107TaskGate!=='function'||l107TaskGate(t,action));
+const task103Can=(t,action='read')=>acl102Allowed('tasks',action,acl102TaskContext(t))&&(typeof l107TaskGate!=='function'||l107TaskGate(t,action))&&(!t.request||!dir86Queue.some(r=>r.id===t.request&&adm10Dir(r)==='Деловой консьерж'&&!req104Can(r)));
 const task103Audit=(t,action,detail)=>{(t.history??=[]).unshift({at:new Date().toISOString(),actor:acl102Current,action,detail});acl102Log(action,'Задача №'+t.id)};
 const task103Sort=(a,b)=>Number(task103Open(b))-Number(task103Open(a))||Number(task103Overdue(b))-Number(task103Overdue(a))||(a.due||'9999').localeCompare(b.due||'9999')||task103Priorities.indexOf(b.priority)-task103Priorities.indexOf(a.priority)||b.id-a.id;
 function task103Setup(){

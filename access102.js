@@ -18,7 +18,7 @@ const acl102Roles=[
  acl102Role('mentor','Координатор наставничества',acl102Work('mentoring')),
  acl102Role('organizer','Организатор мероприятий',{...acl102Work('events'),events:acl102Grant('assigned',['read','create','edit','export'])}),
  acl102Role('project-lead','Руководитель проекта',{...acl102Work('projects'),projects:acl102Grant('assigned',['read','edit'])}),
- acl102Role('editor','Редактор',{desk:acl102Grant(),directory:acl102Grant(),tasks:acl102Grant('direction',['read','create','edit']),media:acl102Grant('all',['read','create','edit']),site:acl102Grant('all',['read'])}),
+ acl102Role('editor','Редактор',{desk:acl102Grant(),directory:acl102Grant(),tasks:acl102Grant('direction',['read','create','edit']),requests:acl102Grant('direction',['read','edit']),media:acl102Grant('all',['read','create','edit']),site:acl102Grant('all',['read','edit','publish'])}),
  acl102Role('analyst','Аналитик',{desk:acl102Grant(),analytics:acl102Grant('all',['read','export'])})
 ];
 const acl102Users=[

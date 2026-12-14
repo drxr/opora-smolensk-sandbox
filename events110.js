@@ -147,6 +147,7 @@ function e110Results(el,e){
  const b=el.querySelector('#e110-feedback');b.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const r=e110Present(e).find(x=>String(x.id)===b.elements.person.value),score=b.elements.score.value;if(!r||!['1','2','3','4','5'].includes(score))return e110Err(b,'Выберите участника и оценку.');r.score=score;r.feedback=b.elements.note.value.trim();e110Log(e,'Обратная связь','№'+r.id);e110Results(el,e);};
 }
 function e110Materials(el,e){
+ if(typeof site115EventPanel==='function'){site115EventPanel(el,e);return;}
  const rows=e.materials??=[],edit=e110Can(e,'edit');el.innerHTML=adm10Panel('Материалы',e110Table(['Название','Тип','Примечание'],rows.map(x=>[x.title,x.type,x.note].map(e110E)))+adm10Note('Документы и видео — учет описаний; фотографии загружаются во вкладке «Фотогалерея».'));
  if(!edit)return;el.insertAdjacentHTML('beforeend',adm10Panel('Добавить материал','<form class="m105-form">'+e110Input('title','Название','','text','required maxlength="160"')+e110Select('type','Тип',e110Options(['Документ','Видео','Публикация']),'Документ')+e110Area('note','Примечание')+e110End()+'</form>'));const f=el.querySelector('form');f.onsubmit=ev=>{ev.preventDefault();if(!e110Can(e,'edit'))return;const title=f.elements.title.value.trim();if(!title)return e110Err(f,'Укажите название.');rows.push({title,type:f.elements.type.value,note:f.elements.note.value.trim()});e110Log(e,'Добавлен материал',title);e110Materials(el,e);};
 }

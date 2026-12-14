@@ -1,7 +1,7 @@
 /* 10.13.2 — shared in-memory media registry (e110Media). */
 const site114E=home95E,site114Image=a=>!!a&&a.kind!=='video';
 const site114Admin=()=>site113Can('edit')&&site113Can('publish')&&acl102IsSuper();
-const site114Nav=()=>'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">'+adm10Btn('admin.html?section=site','Главная страница')+' '+adm10Btn('admin.html?section=site&tab=library','Медиатека')+'</div>';
+const site114Nav=()=>'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">'+adm10Btn('admin.html?section=site','Главная страница')+' '+adm10Btn('admin.html?section=site&tab=library','Медиатека')+' '+adm10Btn('admin.html?section=site&tab=documents','Документы')+'</div>';
 const site114Key=p=>p.type==='people'?'photo':'logo';
 function site114AssetFor(url,kind,name){
  if(!url)return null;

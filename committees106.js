@@ -107,6 +107,7 @@ function c106Materials(el,c){
  el.querySelectorAll('[data-c106-accept]').forEach(b=>b.onclick=()=>{if(!c106Admin()||!c106Can(c,'edit'))return;const r=rows.find(x=>String(x.id)===b.dataset.c106Accept&&x.state==='На рассмотрении');if(r){r.state='Принят в работу';c106Log(c,'Материал принят',r.title);c106Materials(el,c);}});
 }
 function c106Docs(el,c){
+ if(typeof site115LinkedPanel==='function'){site115LinkedPanel(el,'committee',c);return;}
  const e=c106E,rows=c.adminDocs||[];
  el.innerHTML=adm10Panel('Документы',c106Table(['Название','Тип','Добавил','Дата','Примечание'],rows.map(x=>[e(x.title),e(x.type),e(m105User(x.actor)),e(m105Date(x.at)),e(x.note)]))+adm10Note('В учебной версии — только описания документов; загрузки файлов и публикации нет.'));
  if(!c106Can(c,'edit'))return;

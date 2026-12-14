@@ -39,8 +39,9 @@ function acl102ScopesFor(user,section,action,roles=acl102Roles){
 }
 function acl102Can(user,section,action='read',record=null,roles=acl102Roles){
  const scopes=acl102ScopesFor(user,section,action,roles);
+ if(action==='sensitive'&&!acl102Can(user,section,'read',record,roles))return false;
  if(!record)return scopes.length>0;
- return scopes.some(scope=>scope==='all'||scope==='direction'&&!!record.direction&&user.directions.includes(record.direction)&&(!record.committee||user.committees.includes(record.committee))||scope==='assigned'&&((record.assigneeId&&record.assigneeId===user.id)||(!record.assigneeId&&user.owner&&record.owner===user.owner)));
+ return scopes.some(scope=>scope==='all'||scope==='direction'&&!!record.direction&&user.directions.includes(record.direction)&&(record.direction!=='Комитеты'||!!record.committee&&user.committees.includes(record.committee))||scope==='assigned'&&((record.assigneeId&&record.assigneeId===user.id)||(!record.assigneeId&&user.owner&&record.owner===user.owner)));
 }
 const acl102Allowed=(s,a='read',r=null)=>acl102Can(acl102User(),s,a,r);
 function acl102RequestContext(r){return {direction:adm10Dir(r),committee:r.committeeId||r.committee||((adm10Dir(r)==='Комитеты'&&String(r.target||'').startsWith('committee-'))?r.target:''),owner:r.owner,assigneeId:r.assigneeId}}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Фоторедактор — QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>Фоторедактор — QA r1</h1><p>Проверка с синтетическим изображением, без изменения исходных данных.</p><button id="run">Запустить</button><p id="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Фоторедактор — QA r2</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>Фоторедактор — QA r2</h1><p>Проверка с синтетическим изображением, без изменения исходных данных.</p><button id="run">Запустить</button><p id="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
 const run=document.querySelector('#run'),status=document.querySelector('#status'),list=document.querySelector('#results'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
 async function test(){
@@ -43,10 +43,10 @@ await navigate('admin.html?section=directory&new=1','.ph160-inline input[type=fi
 change('#ent103-edit [name=type]','companies');await upload('.ph160-inline input[type=file]',file);
 check('Для компании логотип вписывается целиком',q('#ph160-mode').value==='fit');click('[data-p160="cancel"]');
 await navigate('admin.html?section=site&tab=library','#s114-upload');
-await upload('#s114-upload input[type=file]',file);change('#ph160-format','16:9');click('[data-p160="save"]');await until(()=>!q('.ph160-dialog')&&!q('#s114-upload').dataset.photo160Busy,'подготовлено');
+await upload('#s114-upload input[type=file]',file);change('#ph160-format','16:9');change('#ph160-zoom','1.1');click('[data-p160="save"]');await until(()=>!q('.ph160-dialog')&&!q('#s114-upload').dataset.photo160Busy,'подготовлено');
 const count=val('e110Media.length');await submit('#s114-upload',{},()=>val('e110Media.length')>count);
 const wide=val('e110Media.find(a=>a.sourceId==='+j(rootId)+'&&a.crop.format==="16:9")'),wideId=wide.id;
-check('Медиатека: широкий кадр без второго оригинала',wide.sourceId===rootId&&val('e110Media.filter(a=>a.hash==='+root+'.hash).length')===1&&Math.abs(wide.width/wide.height-16/9)<.02);
+check('Медиатека: широкий кадр без второго оригинала',wide.sourceId===rootId&&val('e110Media.filter(a=>!a.sourceId&&a.hash==='+root+'.hash).length')===1&&Math.abs(wide.width/wide.height-16/9)<.02,'оригинал '+rootId+', источник '+wide.sourceId+', '+wide.width+' × '+wide.height+' px');
 click('[data-id="'+wideId+'"]');await until(()=>!!q('#s114-meta'),'метаданные');
 const meta=q('#s114-meta');meta.elements.rights.value='QA synthetic';meta.elements.reuse.checked=true;meta.requestSubmit();await until(()=>val('e110Asset('+j(wideId)+').reusable'),'разрешено');
 click('[data-back]');click('[data-id="'+portraitId+'"]');await until(()=>!!q('#s114-meta'),'портрет');
@@ -60,7 +60,7 @@ await navigate('admin.html?section=directory&id='+pid+'&edit=1','.ph160-inline')
 check('Редактор помещается на 390 px',q('.ph160-dialog').getBoundingClientRect().width<=390&&q('.ph160-dialog').scrollWidth<=q('.ph160-dialog').clientWidth+4);
 click('[data-p160="cancel"]');check('Нет сброса документа и ошибок JavaScript',w.document===d&&errors.length===0,errors.join('; '));
 }catch(e){if(!fail){fail++;const li=document.createElement('li');li.className='fail';li.textContent='FAIL — '+step+' · '+e;list.append(li)}}
-finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+pass+' PASS, '+fail+' FAIL.';summary.textContent=[...list.querySelectorAll('.fail')].map(x=>x.textContent).join('\n')||'Все проверки PASS';f.remove();run.disabled=false;}
+finally{status.textContent='ЗАВЕРШЕНО: QA r2 · '+pass+' PASS, '+fail+' FAIL.';summary.textContent=[...list.querySelectorAll('.fail')].map(x=>x.textContent).join('\n')||'Все проверки PASS';f.remove();run.disabled=false;}
 }
 run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
 </script></body></html>

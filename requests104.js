@@ -45,7 +45,7 @@ function req104Editor(el,r=null){
  if(r&&typeof m105Terminal!=='undefined'&&m105Terminal.includes(r.memberStage)){el.innerHTML=adm10Panel('Обращение обработано',adm10Note('Решение по членству зафиксировано. Для повторного вступления создайте новое обращение.')+adm10Btn(req104URL(r.id),'К обращению'));return;}
  const e=req104E,u=acl102User(),q=params();if(r?!req104Can(r,'edit'):!acl102Allowed('requests','create')){el.innerHTML=adm10Panel('Недоступно',adm10Note('Нет разрешения.'));return;}
  const startKind=req104Kinds.find(x=>x[0]===q.get('kind'))?.[0]||req104Kinds.find(x=>u.directions.includes(x[1]))?.[0]||'general';
- const v=r||{kind:startKind,committeeId:q.get('committee')||'',title:'',source:'Вручную',status:'Новый',owner:'Не назначен',due:'',requesterId:q.get('person')||'',companyId:q.get('company')||'',outcome:'',description:'',collaboratorIds:[]};
+ const v=r||{kind:startKind,committeeId:q.get('committee')||'',title:'',source:'Вручную',status:'Новый',owner:'Не назначен',due:typeof cfg151Deadline==='function'?cfg151Deadline(startKind):'',requesterId:q.get('person')||'',companyId:q.get('company')||'',outcome:'',description:'',collaboratorIds:[]};
  const direction=adm10Dir(v),isCon=v.kind==='concierge',canDirectory=acl102ScopesFor(u,'directory','read').includes('all');
  const options=(rows,selected)=>rows.map(([id,n])=>'<option value="'+e(id)+'" '+(id===selected?'selected':'')+'>'+e(n)+'</option>').join('');
  const input=(key,label,type='text',extra='')=>'<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+e(v[key]||'')+'" '+extra+'></label>';

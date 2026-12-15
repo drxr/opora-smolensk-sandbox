@@ -2,7 +2,7 @@
 const ent101E=adm10E;
 const ent101URL=id=>adm10Link('directory','&amp;id='+encodeURIComponent(id));
 const ent101Related=(p,records=dir86Data)=>records.filter(x=>x.id!==p.id&&((p.related||[]).includes(x.id)||(x.related||[]).includes(p.id)));
-const ent101Status=p=>p.status?.startsWith('demo-')?'Учебный пример':p.communityVerified===true?'Принадлежность подтверждена':'Принадлежность не подтверждена';
+const ent101Status=p=>p.status?.startsWith('demo-')?'Учебный пример':p.catalogSeed?(p.type==='people'?'Участник по предоставленному списку':'Компания из списка участников'):p.communityVerified===true?'Принадлежность подтверждена':'Принадлежность не подтверждена';
 function ent101CompanyMedia(p){
  const e=ent101E;
  return '<div class="ent101-company-media" data-company-media="'+e(p.id)+'"><span>'+e(p.monogram||p.name.slice(0,2))+'</span>'+(p.logo?'<img loading="lazy" decoding="async" alt="Логотип '+e(p.name)+'" src="'+e(p.logo)+'" onerror="this.hidden=true">':'')+'</div>';

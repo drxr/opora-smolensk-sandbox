@@ -33,7 +33,7 @@ function ent103RecordPage(p){
  const e=adm10E,sec=(title,body)=>'<section class="inner-section dir86"><div class="wrap"><div class="section-top"><h2>'+e(title)+'</h2></div>'+body+'</div></section>';
  const media=p.type==='people'?profile953Media(p):ent101CompanyMedia(p);
  const links=ent101Related(p).filter(ent103Visible).map(x=>x.type==='people'?profile953Card(x):ent103CompanyCard(x)).join('');
- return '<div class="wrap pagehead functional"><div class="crumb"><a href="index.html">Главная</a> / <a href="people.html?view='+p.type+'">Люди и компании</a></div><h1>'+e(p.name)+'</h1><p class="intro">'+(p.type==='people'?'Профиль предпринимателя':'Профиль компании')+'</p></div>'+sec('Профиль','<div class="dir-profile-top">'+media+'<div><p class="dir-status">Учебный профиль · не подтверждено</p><p>'+e(p.desc)+'</p><p>'+e([p.cat,p.sub].filter(Boolean).join(' · '))+'</p><div class="dir-tags">'+p.tags.map(x=>'<span>'+e(x)+'</span>').join('')+'</div></div></div>')+(links?sec('Связанные профили','<div class="company-grid dir-grid">'+links+'</div>'):'');
+ return '<div class="wrap pagehead functional"><div class="crumb"><a href="index.html">Главная</a> / <a href="people.html?view='+p.type+'">Люди и компании</a></div><h1>'+e(p.name)+'</h1><p class="intro">'+(p.type==='people'?'Профиль предпринимателя':'Профиль компании')+'</p></div>'+sec('Профиль','<div class="dir-profile-top">'+media+'<div><p class="dir-status">'+e(p.catalogSeed?ent101Status(p):'Учебный профиль · не подтверждено')+'</p><p>'+e(p.desc)+'</p><p>'+e([p.cat,p.sub].filter(Boolean).join(' · '))+'</p><div class="dir-tags">'+p.tags.map(x=>'<span>'+e(x)+'</span>').join('')+'</div>'+(p.catalogSeed&&ent103Url(p.website)?'<p><a class="textlink" target="_blank" rel="noopener noreferrer" href="'+e(ent103Url(p.website))+'">Сайт компании ↗</a></p>':'')+(p.catalogSeed&&p.sourceNote?'<p class="note">'+e(p.sourceNote)+'</p>':'')+'</div></div>')+(links?sec(p.catalogSeed?(p.type==='people'?'Связанные компании':'Люди компании'):'Связанные профили','<div class="company-grid dir-grid">'+links+'</div>'):'')+(p.catalogSeed?sec('Деловое знакомство','<div class="info-panel"><p>Укажите цель знакомства. Контакт согласовывается с обеими сторонами.</p><a class="btn" href="requests.html?scenario=intro&amp;target='+e(p.id)+'">Запросить знакомство →</a></div>')+'<section class="inner-section news92" id="news92-related" hidden><div class="wrap"><div class="section-top"><h2>Связанные публикации</h2></div><div id="news92-related-list"></div></div></section>':'');
 }
 function ent103CompanyCard(p){
  const e=adm10E;return '<article class="company dir-card" data-dir-id="'+e(p.id)+'">'+ent101CompanyMedia(p).replace('ent101-company-media"','ent101-company-media ent103-company-public"')+'<div><h3>'+e(p.name)+'</h3><p class="dir-status">'+e(ent101Status(p))+'</p></div><a class="textlink" href="'+e(p.id)+'.html">О компании →</a></article>';
@@ -44,10 +44,10 @@ function ent103RefreshSearch(){
  for(const p of dir86Data.filter(ent103Visible))searchIndex.push({url:p.id+'.html',title:p.name,desc:p.desc||'',keywords:[p.cat,p.sub,p.aliases,...(p.tags||[])].filter(Boolean).join(' '),content:[p.desc,p.name].filter(Boolean).join(' '),ent103:true});
 }
 function ent103BeforePage(key){
- if(!ent103Log.length)return;
  const main=document.querySelector('main'),p=profile953Find(key);
+ if(!ent103Log.length&&!p?.catalogSeed)return;
  if(p&&!ent103Visible(p)){main.innerHTML='<div class="wrap pagehead"><h1>Профиль недоступен</h1><a href="people.html">К справочнику →</a></div>';return;}
- if(p?.sessionNew){main.innerHTML=ent103RecordPage(p);document.title=p.name+' — ОПОРА РОССИИ';return;}
+ if(p?.sessionNew||p?.catalogSeed){main.innerHTML=ent103RecordPage(p);document.title=p.name+' — ОПОРА РОССИИ';return;}
  if(key==='people'){
   const grid=main.querySelector('#dir-grid');if(grid)grid.innerHTML=dir86Data.map(x=>x.type==='people'?profile953Card(x):ent103CompanyCard(x)).join('');
   const tag=main.querySelector('#dir-tag');if(tag)tag.replaceChildren(new Option('Все компетенции',''),...[...new Set(dir86Data.filter(ent103Visible).flatMap(x=>x.tags||[]))].sort().map(x=>new Option(x,x)));

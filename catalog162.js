@@ -730,5 +730,7 @@ function catalog162Setup(){
  if(status)status.add(new Option('Участники — предоставленный список','participant-preview'));
  const note=d.querySelector('.dir86 .note');if(note)note.textContent='Представлены участники по предоставленному списку и ранее добавленные справочные профили. Официальное подтверждение статуса и согласие на публикацию уточняются.';
  pages.people.main=d.body.innerHTML;
+ const community=new DOMParser().parseFromString(pages.community.main,'text/html'),block=community.querySelector('#companies'),cg=block?.querySelector('.company-grid');
+ if(cg){cg.innerHTML=['company-smart','company-unicom','company-mb-keramika'].map(id=>dir86Data.find(p=>p.id===id)).filter(Boolean).map(ent103CompanyCard).join('');const n=block.querySelector('.note');if(n)n.textContent='Компании из предоставленного списка участников. Официальное подтверждение статуса уточняется.';pages.community.main=community.body.innerHTML;}
  ent103RefreshSearch();
 }

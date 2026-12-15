@@ -1,0 +1,73 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка 1.0 — этап 8 · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}button{font:inherit;padding:9px 16px;cursor:pointer}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>Приемка 1.0 — этап 8 · QA r1</h1><p>Учебная матрица ролей, прямые маршруты, операции и области доступа. Не проверка серверной безопасности. Только временные синтетические данные.</p><button id="run">Запустить</button><p id="status" role="status">Готово к запуску.</p><pre id="summary"></pre><ol id="results"></ol><script>
+const status=document.querySelector('#status'),list=document.querySelector('#results'),run=document.querySelector('#run'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(30);}throw Error('Не дождались: '+label);}
+async function test(){
+ run.disabled=true;list.replaceChildren();summary.textContent='';status.textContent='Выполняется…';const frame=document.createElement('iframe');let passed=0,failed=0,errors=[],bad=[];
+ const check=(name,value,detail='')=>{const ok=!!value,li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);if(ok)passed++;else{failed++;bad.push(li.textContent);}status.textContent='Проверено '+(passed+failed)+' · '+name;};
+ try{
+ frame.src='index.html?qa-stage8='+Date.now()+'#/admin.html?section=desk';document.body.append(frame);const w=frame.contentWindow;
+ await until(()=>{try{return !!w.document.querySelector('#acl102-user-switch');}catch(e){return false;}},'рабочий стол',30000);
+ const d=w.document,q=s=>d.querySelector(s),val=s=>w.eval(s),j=JSON.stringify,same=()=>w.document===d;
+ w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error));});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ const navigate=async(path)=>{const old=q('#adm10-content');if(w.location.hash==='#/'+path){val('adm10Init()');}else{val('go('+j(path)+')');await until(()=>same()&&w.location.hash==='#/'+path&&q('#adm10-content')&&q('#adm10-content')!==old,path);} };
+ const role=async(id)=>{const sel=q('#acl102-user-switch');if(!sel||![...sel.options].some(o=>o.value===id))throw Error('Нет режима '+id);sel.value=id;sel.dispatchEvent(new w.Event('change',{bubbles:true}));await until(()=>val('acl102Current')===id&&q('#acl102-user-switch')?.value===id,id);};
+ const sections='desk tasks requests directory membership committees legal mentoring concierge events projects media site analytics settings'.split(' ');
+ const all=sections.join(' '),read=sections.filter(s=>s!=='settings').join(' '),work='desk tasks requests directory analytics ';
+ const matrix={'super-demo':all,'head-qa':read,'director-demo':read,'committee-demo':work+'committees events projects','legal-demo':work+'legal','concierge-demo':work+'concierge','mentor-demo':work+'mentoring','organizer-demo':work+'events','project-demo':work+'projects','editor-demo':'desk directory tasks requests media site','analyst-demo':'desk analytics'};
+ val("acl102Users.push({id:'head-qa',name:'QA руководитель',roles:['head'],active:true,personId:'',directions:[],committees:[],owner:''});adm10Init()");
+ check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.15.3',q('meta[name="sandbox-version"]')?.content);
+ for(const [id,grants] of Object.entries(matrix)){
+   await role(id);
+   const expected=grants.split(' ').sort(),actual=[...d.querySelectorAll('.adm10-nav a')].map(a=>new URLSearchParams(a.getAttribute('href').split('?')[1]).get('section')).sort();
+   check(id+' · меню',j(expected)===j(actual),j(actual));
+   for(const section of sections){
+     await navigate('admin.html?section='+section);
+     const allow=expected.includes(section),host=q('#adm10-content'),denied=[...host.querySelectorAll('h2')].some(x=>x.textContent.trim()==='Раздел недоступен');
+     const broken=[...host.querySelectorAll('h2')].some(x=>/Не удалось открыть|Раздел не найден/.test(x.textContent));
+     check(id+' · прямой раздел '+section,!!host.textContent.trim()&&denied===!allow&&!broken,allow?'ожидается доступ':'ожидается отказ');
+   }
+ }
+ await role('super-demo');
+ const legal=val('dir86Queue.find(r=>l107Is(r)&&!req104Closed(r))'),member=val('m105Active("person-demo")');
+ if(!legal||!member)throw Error('Нет учебных записей для предметных проверок');
+ const lr='dir86Queue.find(r=>r.id==='+j(legal.id)+')',mem='m105Active("person-demo")';
+ await role('director-demo');
+ check('Дирекция не читает закрытое обращение',!val('req104Can('+lr+')')&&!val('acl102Requests().some(r=>r.id==='+j(legal.id)+')'));
+ await navigate('admin.html?section=requests&id='+encodeURIComponent(legal.id)+'&edit=1');
+ check('Дирекция: прямой адрес закрытого обращения',q('#adm10-content').textContent.includes('Обращение недоступно')&&!q('#adm10-content').textContent.includes(legal.title));
+ await role('legal-demo');
+ check('Юрист читает закрытое обращение своего направления',val('req104Can('+lr+')')&&val('l107Can('+lr+')'));
+ await navigate('admin.html?section=requests&id='+encodeURIComponent(legal.id));
+ check('Юрист: открытие разрешенной карточки',q('#adm10-content').textContent.includes(legal.title));
+ await role('committee-demo');
+ check('Председатель: только свой комитет',val('c106Rows().map(c=>c.id).join(",")==="committee-mentoring"'));
+ await navigate('admin.html?section=committees&id=committee-education&view=roster');
+ check('Председатель: чужой комитет по прямому адресу',q('#adm10-content').textContent.includes('Комитет недоступен'));
+ check('Председатель: изменение чужого состава запрещено',val('!!c106RosterChange(com87Data.find(c=>c.id==="committee-education"),"person-demo","Участник",task103Date(),"add")'));
+ await role('organizer-demo');
+ check('Организатор: свое мероприятие',val('e110Can(e110Find("demo-breakfast"),"edit")'));
+ check('Организатор: мероприятие другого ответственного',!val('e110Can(e110Find("demo-learning"))'));
+ await navigate('admin.html?section=events&id=demo-learning&view=participants');
+ check('Организатор: чужая регистрация по прямому адресу',q('#adm10-content').textContent.includes('Мероприятие недоступно'));
+ check('Организатор не публикует мероприятие',!val('e110Can(e110Find("demo-breakfast"),"publish")'));
+ await role('editor-demo');
+ check('Редактор создает черновик, не согласует и не публикует',val('(()=>{const r=b112New(),v={...r,title:"QA черновик",summary:"Анонс",body:"Текст",cats:[news92Categories[0]]};if(b112Save(r,v,true))return false;const before=r.state;return !!b112Save(r,{...v,state:"Согласовано"})&&!!b112Save(r,{...v,state:"Опубликовано"})&&r.state===before&&!news92Public(r)})()'));
+ check('Редактор не редактирует опубликованную статью',val('news92.filter(news92Public).every(r=>!b112Edit(r))'));
+ check('Редактор не управляет общими файлами',!val('site114Admin()'));
+ await role('head-qa');
+ check('Руководитель: чтение членства без изменения',val('m105Can('+mem+')&&!m105Can('+mem+',"edit")'));
+ check('Руководитель: запрет начисления',val('(()=>{const p='+mem+',before=JSON.stringify(p);return !!fin143AddCharge(p,{})&&JSON.stringify(p)===before})()'));
+ await role('analyst-demo');
+ check('Аналитик: экспорт аналитики, без изменения членства',val('acl102Allowed("analytics","export")&&!m105Can('+mem+',"edit")'));
+ check('Аналитик: отказ в финансовой операции без изменения',val('(()=>{const p='+mem+',before=JSON.stringify(p);return !!fin143AddCharge(p,{})&&!!fin143AddPayment(p,{}, {})&&JSON.stringify(p)===before})()'));
+ check('Аналитик: запрет записи проекта',val('p111Projects.every(p=>!p111Can(p,"edit")&&!!p111Save(p,{}))'));
+ await role('super-demo');
+ check('Объединение ролей',val('(()=>{const u={id:"qa",active:true,roles:["analyst","editor"],directions:["Бизнес-медиа"],committees:[]};return acl102Can(u,"analytics","export")&&acl102Can(u,"media","create")&&!acl102Can(u,"media","publish")})()'));
+ check('Отключенная учетная запись не получает права',val('(()=>{const u={...acl102Users[0],active:false};return acl102Sections.every(([s])=>acl102Actions.every(([a])=>!acl102Can(u,s,a)))})()'));
+ check('Право закрытых данных не заменяет просмотр',val('(()=>{const u={id:"qa",active:true,roles:["qa"]},roles=[{id:"qa",grants:{requests:{sensitive:"all"}}}];return !acl102Can(u,"requests","sensitive",{},roles)})()'));
+ check('Назначение и совместное исполнение',val('(()=>{const u=acl102Users.find(u=>u.id==="organizer-demo");return acl102Can(u,"events","edit",{assigneeId:u.id})&&acl102Can(u,"events","edit",{assigneeId:"other",collaboratorIds:[u.id]})&&!acl102Can(u,"events","edit",{assigneeId:"other"})})()'));
+ check('Без сброса документа и ошибок JavaScript',same()&&errors.length===0,errors.join('; '));
+ }catch(e){check('Ошибка сценария',false,String(e));}finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, '+failed+' FAIL.';summary.textContent=bad.join('\n')||'Все проверки PASS';frame.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

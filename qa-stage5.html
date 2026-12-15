@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка 1.0 — этап 5</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}button{font:inherit;padding:9px 16px;cursor:pointer}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head>
+<body><h1>Приемка 1.0 — этап 5</h1><p>Комитет → проект → мероприятие → аналитика. Отдельный учебный сеанс, только синтетические записи, без публикации и постоянного хранения. Реальные DOM-клики, отправка форм и проверка сохранения состояния.</p><button id="run">Запустить</button><p id="status" role="status">Готово к запуску.</p><ol id="results"></ol><script>
+const status=document.querySelector('#status'), list=document.querySelector('#results'), run=document.querySelector('#run');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function report(name,ok,detail=''){const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);}
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
+async function test(){
+ run.disabled=true;list.replaceChildren();status.textContent='Выполняется…';let frame=document.createElement('iframe'), passed=0, step='Загрузка';let initialDoc, errors=[];
+ try{
+ frame.src='index.html?qa-stage5='+Date.now()+'#/admin.html?section=committees&tab=list';document.body.append(frame);
+ const w=frame.contentWindow;
+ await until(()=>{try{return !!w.document.querySelector('#adm10-content a[href*="committee-education"]');}catch(e){return false;}},'список комитетов',30000);
+ initialDoc=w.document;const d=initialDoc, q=s=>d.querySelector(s), val=s=>w.eval(s);
+ w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error));});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ const assert=(name,condition,detail='')=>{step=name;if(!condition)throw Error(detail||'Условие не выполнено');report(name,true,detail);passed++;};
+ const same=()=>w.document===initialDoc;
+ const link=async(selector,expect,ready)=>{step='Переход '+selector;const a=q(selector);if(!a)throw Error('Ссылка отсутствует: '+selector);const href=a.getAttribute('href');if(!href.startsWith('#/'))throw Error('Не hash-ссылка: '+href);a.click();await until(()=>same()&&w.location.hash.includes(expect)&&(!ready||q(ready)),expect);if(!same())throw Error('Документ перезагружен');};
+ const form=async(selector,fields,ready)=>{step='Форма '+selector;const f=q(selector);if(!f)throw Error('Форма отсутствует: '+selector);for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();await until(()=>same()&&ready(),'сохранение '+selector);};
+ const person='person-demo', committee='committee-education', day=val('task103Date()'), suffix=Date.now(), pn='QA проект '+suffix, en='QA мероприятие '+suffix, result='QA внутренние итоги '+suffix;
+ const j=JSON.stringify, c='c106Find('+j(committee)+')', pFind='p111Projects.find(x=>p111Title(x)==='+j(pn)+')', eFind='ev91Data.find(x=>x.title==='+j(en)+')';
+ assert('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.15.3',q('meta[name="sandbox-version"]')?.content);
+ assert('Учебный участник активен',!!val('m105Active('+j(person)+')'));
+ await link('#c106-body a[href*="id=committee-education"]','id=committee-education','.c106-toolbar a[href*="view=roster"]');
+ await link('.c106-toolbar a[href*="view=roster"]','view=roster','#c106-add');
+ const inRoster=c+'.adminRoster?.some(x=>x.personId==='+j(person)+'&&!x.end)';
+ if(!val('c106Active('+c+').some(x=>x.personId==='+j(person)+')'))await form('#c106-add',{person,role:'Участник',date:day},()=>val('c106Active('+c+').some(x=>x.personId==='+j(person)+')'));
+ assert('Состав комитета',val('c106Active('+c+').some(x=>x.personId==='+j(person)+')'));
+ await link('.adm10-nav a[href$="section=projects"]','section=projects','.p111-toolbar a[href*="new=1"]');
+ await link('.p111-toolbar a[href*="new=1"]','new=1','#p111-body form');
+ await form('#p111-body form',{name:pn,committee,desc:'Учебный проект',goal:'Проверить связи'},()=>!!val(pFind)&&!!q('.p111-toolbar a[href*="view=team"]'));
+ const pid=val(pFind+'.id'), p='p111Projects.find(x=>x.id==='+j(pid)+')';
+ assert('Проект создан в том же комитете',val(p+'.committee')===committee,pid);
+ await link('.p111-toolbar a[href*="view=team"]','view=team','#p111-team');
+ await form('#p111-team',{person,role:'Участник'},()=>val(p+'.team.some(x=>x.personId==='+j(person)+'&&!x.end)'));
+ assert('Участник команды проекта',val(p+'.team.some(x=>x.personId==='+j(person)+'&&!x.end)'));
+ await link('.adm10-nav a[href$="section=events"]','section=events','.e110-toolbar a[href*="new=1"]');
+ await link('.e110-toolbar a[href*="new=1"]','new=1','#e110-body form');
+ await form('#e110-body form',{title:en,org:'Комитет',committee,date:day},()=>!!val(eFind)&&!!q('.e110-toolbar a[href*="view=participants"]'));
+ const eid=val(eFind+'.id'), e='ev91Data.find(x=>x.id==='+j(eid)+')';
+ assert('Черновик мероприятия создан',val(e+'.committee')===committee&&val(e+'.state')==='Черновик',eid);
+ await link('.adm10-nav a[href$="section=projects"]','section=projects','#p111-body');
+ await link('#p111-body a[href*="id='+pid+'"]','id='+pid,'.p111-toolbar a[href*="view=events"]');
+ await link('.p111-toolbar a[href*="view=events"]','view=events','#p111-body form');
+ await form('#p111-body form',{id:eid},()=>val(e+'.projectId')===pid);
+ assert('Связь проекта и существующего мероприятия',val('p111Events('+p+').filter(x=>x.id==='+j(eid)+').length')===1&&val('ev91Data.filter(x=>x.id==='+j(eid)+').length')===1);
+ await link('#p111-body a[href*="id='+eid+'"]','id='+eid,'.e110-toolbar a[href*="view=participants"]');
+ await link('.e110-toolbar a[href*="view=participants"]','view=participants','#e110-add-reg');
+ const reg='e110Regs('+e+').find(x=>x.personId==='+j(person)+')';
+ await form('#e110-add-reg',{person,invited:'no'},()=>!!val(reg));
+ assert('Регистрация подтверждена',val(reg+'.state')==='Подтверждена');
+ await link('.e110-toolbar a[href*="view=attendance"]','view=attendance','form[data-e110-reg]');
+ await form('form[data-e110-reg="'+val(reg+'.id')+'"]',{attendance:'Присутствовал'},()=>val(reg+'.attendance')==='Присутствовал');
+ assert('Посещение отмечено',val('e110Present('+e+').length')===1);
+ await link('.e110-toolbar a[href*="view=results"]','view=results','#e110-results');
+ await form('#e110-results',{results:result,held:'yes',public:'no'},()=>!!val(e+'.heldAt'));
+ assert('Внутренние итоги без публикации',val(e+'.adminResults')===result&&val(e+'.results')!==result&&val(e+'.state')==='Черновик');
+ await link('.adm10-nav a[href$="section=analytics"]','section=analytics','.an141-tabs [data-tab="engagement"]');
+ q('.an141-tabs [data-tab="engagement"]').click();await until(()=>!!q('#eng142-host'),'вовлеченность');
+ const row=val('eng142Build(an141Data(),{from:'+j(day.slice(0,8)+'01')+',to:'+j(day)+'}).rows.find(x=>x.id==='+j(person)+')');
+ assert('Три типа активности в аналитике',row&&row.counts.visit>=1&&row.counts.committee>=1&&row.counts.project>=1,JSON.stringify(row?.counts));
+ assert('Состояние и документ не сброшены',same()&&!!val(p)&&!!val(e)&&val(reg+'.attendance')==='Присутствовал');
+ assert('Без ошибок JavaScript',errors.length===0,errors.join('; '));
+ status.textContent='ЗАВЕРШЕНО: '+passed+' PASS, 0 FAIL. Сквозной сценарий пройден.';
+ }catch(e){report(step,false,String(e));status.textContent='ЗАВЕРШЕНО: '+passed+' PASS, 1 FAIL. Остальные шаги не проверены.';}finally{frame.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

@@ -1,5 +1,5 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка 1.0 — этап 6 · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}button{font:inherit;padding:9px 16px;cursor:pointer}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head>
-<body><h1>Приемка 1.0 — этап 6 · QA r1</h1><p>Публикации, документы, медиатека. Только синтетические данные в изолированном iframe; публикация означает показ в этом учебном сеансе, а не размещение на реальном сайте.</p><button id="run">Запустить</button><p id="status" role="status">Готово к запуску.</p><ol id="results"></ol><script>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка 1.0 — этап 6 · QA r2</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}button{font:inherit;padding:9px 16px;cursor:pointer}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head>
+<body><h1>Приемка 1.0 — этап 6 · QA r2</h1><p>Публикации, документы, медиатека. Только синтетические данные в изолированном iframe; публикация означает показ в этом учебном сеансе, а не размещение на реальном сайте.</p><button id="run">Запустить</button><p id="status" role="status">Готово к запуску.</p><ol id="results"></ol><script>
 const status=document.querySelector('#status'),list=document.querySelector('#results'),run=document.querySelector('#run'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
 async function test(){
@@ -41,7 +41,7 @@ async function test(){
  await submit('#s115-edit',{title:docTitle,desc:'Учебный документ',updated:day,relations:['membership','committee:committee-education']},()=>!!val(doc)&&!!q('#s115-publish'),{name:'file',items:[txt]});
  const did=val(doc+'.id'),record='org94Docs.find(x=>x.id==='+j(did)+')';
  check('Документ и связи созданы, черновик скрыт',val(record+'.relations.length')===2&&!!val(record+'.hash')&&!val('site115PublicDocs().some(x=>x.id==='+j(did)+')'),did);
- w.confirm=()=>true;await click('#s115-publish',()=>val(record+'.state')==='Опубликовано');check('Опубликована отдельная версия документа',val(record+'.live.title')===docTitle);
+ let confirmations=0;w.confirm=()=>{confirmations++;return true;};const pb=q('#s115-publish');pb.click();await sleep(300);if(val(record+'.state')!=='Опубликовано')throw Error('Публикация: '+JSON.stringify(val('({state:'+record+'.state,updated:'+record+'.updated,hasFile:!!'+record+'.url,hasAnchor:!!'+record+'.anchor,canEdit:s115Edit('+record+'),canPublish:s115Publish()})'))+'; confirm='+confirmations+'; сообщение='+q('#adm10-content [role=status]')?.textContent+'; JS='+errors.join('; '));check('Опубликована отдельная версия документа',val(record+'.live.title')===docTitle);
  await submit('#s115-edit',{title:docNew},()=>val(record+'.title')===docNew);
  check('Несохраненная в публикацию редакция не меняет публичную',val(record+'.live.title')===docTitle&&val(record+'.versions.length')>=2);
  await navigate('documents.html','#org94-doc-list');const query=q('#org94-doc-query');query.value=docTitle;query.dispatchEvent(new w.Event('input',{bubbles:true}));check('Публичный реестр показывает опубликованную редакцию',q('#org94-doc-list').textContent.includes(docTitle)&&!q('#org94-doc-list').textContent.includes(docNew));
@@ -50,8 +50,8 @@ async function test(){
  await navigate('documents.html','#org94-doc-list');const queryAgain=q('#org94-doc-query');queryAgain.value=docTitle;queryAgain.dispatchEvent(new w.Event('input',{bubbles:true}));check('Внутреннего документа нет на публичном сайте',!q('#org94-doc-list').textContent.includes(docTitle));
  await navigate('admin.html?section=site&tab=documents&id='+encodeURIComponent(did),'#acl102-user-switch');const role=q('#acl102-user-switch');role.value='analyst-demo';role.dispatchEvent(new w.Event('change',{bubbles:true}));check('Аналитик не имеет доступа к внутреннему документу и редактированию',!val('s115Read('+record+')')&&!val('s115Edit('+record+')')&&!q('#s115-edit'));
  check('Без сброса состояния и ошибок JavaScript',same()&&!!val(pub)&&!!val(record)&&errors.length===0,errors.join('; '));
- status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, 0 FAIL.';
- }catch(e){report(false,step,String(e));status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, 1 FAIL. Остальные шаги не проверены.';}finally{frame.remove();run.disabled=false;}
+ status.textContent='ЗАВЕРШЕНО: QA r2 · '+passed+' PASS, 0 FAIL.';
+ }catch(e){report(false,step,String(e));status.textContent='ЗАВЕРШЕНО: QA r2 · '+passed+' PASS, 1 FAIL. Остальные шаги не проверены.';}finally{frame.remove();run.disabled=false;}
 }
 run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
 </script></body></html>

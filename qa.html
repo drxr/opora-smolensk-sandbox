@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка прототипа — ОПОРА РОССИИ</title><style>body{font:15px/1.5 system-ui,sans-serif;color:#192b42;max-width:1080px;margin:32px auto;padding:0 20px}h1{font-size:28px}button{padding:10px 16px;border:1px solid #bac8d7;border-radius:8px;background:#fff;color:#17477d;font:inherit;cursor:pointer}button:disabled{opacity:.5}#status{margin:18px 0;padding:14px;background:#f1f5fa;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #dfe6ef;vertical-align:top;overflow-wrap:anywhere}td:nth-child(3){font-weight:650}.ok{color:#17643b}.fail{color:#b42318}.warn{color:#985b06}.scroll{overflow:auto}iframe{position:absolute;left:-20000px;top:0;border:0;visibility:hidden}</style></head><body><h1>Диагностика прототипа</h1><p>Проверяет загрузку маршрутов, содержимое, ошибки JavaScript и горизонтальное переполнение на ширине 1280 и 390 px. Используется отдельный учебный сеанс; формы не отправляются, записи не изменяются. Внешние фото и видео не входят в проверку.</p><button id="run">Запустить проверку</button> <button id="download" disabled>Скачать результаты CSV</button><div id="status" role="status">Готово к запуску.</div><div class="scroll"><table><thead><tr><th>Ширина</th><th>Маршрут</th><th>Результат</th><th>Замечания</th></tr></thead><tbody id="results"></tbody></table></div><script>
+const adminTabs={
+ desk:[''],tasks:[''],requests:[''],directory:[''],membership:['','members','candidates','history'],committees:['','list'],legal:[''],mentoring:[''],concierge:[''],events:['','list','analytics'],projects:['','list','results'],media:['','publications'],site:['','library','documents','content','seo'],analytics:['','membership','finance','engagement','requests','committees','events','projects','media','tasks','website'],settings:['','users','roles','structure','catalogs','processes','notifications','integrations','audit','test']
+};
+const rows=[],status=document.getElementById('status'),tbody=document.getElementById('results'),run=document.getElementById('run'),download=document.getElementById('download');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function add(width,route,state,note){rows.push([width,route,state,note]);const tr=document.createElement('tr');for(const [i,v] of [width,route,state,note].entries()){const td=document.createElement('td');td.textContent=v;if(i===2)td.className=state==='OK'?'ok':state==='Предупреждение'?'warn':'fail';tr.append(td);}tbody.append(tr);}
+function iframeAt(width){return new Promise((resolve,reject)=>{const f=document.createElement('iframe');f.style.width=width+'px';f.style.height='900px';let done=false;const finish=()=>{if(done)return;try{const w=f.contentWindow;if(w&&w.eval('typeof route==="function" && typeof pages==="object" && !!document.querySelector("main")?.innerHTML.trim()')){done=true;clearInterval(timer);clearTimeout(timeout);resolve(f);}}catch(e){}};const timer=setInterval(finish,100),timeout=setTimeout(()=>{if(!done){done=true;clearInterval(timer);f.remove();reject(new Error('Приложение не загрузилось за 30 секунд'));}},30000);f.src='index.html?qa='+Date.now()+'#/index.html';document.body.append(f);f.addEventListener('load',finish);});}
+async function inspect(width){
+ const f=await iframeAt(width);try{
+ const w=f.contentWindow,d=w.document,errors=[];
+ w.addEventListener('error',ev=>{if(ev.error||ev.target===w)errors.push(ev.message||String(ev.error));});
+ w.addEventListener('unhandledrejection',ev=>errors.push(String(ev.reason)));
+ const log=w.console.error.bind(w.console);w.console.error=(...args)=>{errors.push(args.map(x=>String(x)).join(' '));log(...args);};
+ const publicKeys=w.eval('Object.keys(pages)').filter(k=>k!=='admin');
+ const routes=[...publicKeys.map(k=>({path:k+'.html',key:k})),...Object.entries(adminTabs).flatMap(([s,tabs])=>tabs.map(t=>({path:'admin.html?section='+s+(t?'&tab='+t:''),key:'admin',section:s})))];
+ for(const item of routes){
+  status.textContent='Проверяется '+width+' px: '+item.path+' · выполнено '+rows.length;
+  errors.length=0;let hard=[],warn=[];
+  try{w.location.hash='#/'+item.path;await sleep(20);w.eval('route()');await sleep(25);
+   if(!d.body.classList.contains('page-'+item.key))hard.push('Неверный маршрут: '+d.body.className);
+   const main=d.querySelector('main');if(!main||!main.innerHTML.trim())hard.push('Пустой main');
+   if(item.key==='admin'){const host=d.querySelector('#adm10-content');if(!host||!host.innerHTML.trim())hard.push('Пустая область администрирования');else if([...host.querySelectorAll('h2')].some(x=>/Не удалось открыть|Недоступно|Раздел не найден/i.test(x.textContent)))hard.push('Показана ошибка раздела: '+[...host.querySelectorAll('h2')].map(x=>x.textContent).join('; '));}
+   if(errors.length)hard.push(...errors.slice(0,4));
+   if(d.documentElement.scrollWidth>d.documentElement.clientWidth+4)warn.push('Горизонтальное переполнение: '+d.documentElement.scrollWidth+' / '+d.documentElement.clientWidth+' px');
+  }catch(e){hard.push(String(e));}
+  add(width,item.path,hard.length?'Ошибка':warn.length?'Предупреждение':'OK',[...hard,...warn].join('; '));
+ }
+ }finally{f.remove();}
+}
+run.onclick=async()=>{run.disabled=true;download.disabled=true;rows.length=0;tbody.replaceChildren();try{await inspect(1280);await inspect(390);}catch(e){add('—','Загрузка приложения','Ошибка',String(e));}finally{const counts={ok:rows.filter(r=>r[2]==='OK').length,warn:rows.filter(r=>r[2]==='Предупреждение').length,fail:rows.filter(r=>r[2]==='Ошибка').length};status.textContent='Проверка завершена. Всего: '+rows.length+'; OK: '+counts.ok+'; предупреждения: '+counts.warn+'; ошибки: '+counts.fail+'.';run.disabled=false;download.disabled=false;}};
+download.onclick=()=>{const cell=x=>'"'+String(x??'').replace(/"/g,'""')+'"';const csv=[['Ширина','Маршрут','Результат','Замечания'],...rows].map(r=>r.map(cell).join(';')).join('\r\n');const u=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='opora-smoke-test.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+</script></body></html>

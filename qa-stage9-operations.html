@@ -1,0 +1,73 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Регрессия операций · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}pre{white-space:pre-wrap}</style></head><body><h1>Регрессия операций · QA r1</h1><p>Учебные формы обращений, задач, членства, финансов и связанные реестры. Изолированный сеанс.</p><button id="run">Запустить</button><p id="status" role="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
+const status=document.querySelector('#status'),list=document.querySelector('#results'),run=document.querySelector('#run'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(30);}throw Error('Не дождались: '+label);}
+async function test(){
+run.disabled=true;list.replaceChildren();summary.textContent='';status.textContent='Выполняется';const frame=document.createElement('iframe');let passed=0,failed=0,step='Загрузка',bad=[],errors=[];
+const check=(name,value,detail='')=>{step=name;const ok=!!value,li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);if(ok)passed++;else{failed++;bad.push(li.textContent);throw Error(detail||'Условие не выполнено');}};
+try{
+frame.src='index.html?qa-ops='+Date.now()+'#/admin.html?section=requests&new=1';document.body.append(frame);const w=frame.contentWindow;
+await until(()=>{try{return !!w.document.querySelector('#r104-edit')}catch(e){return false}},'форма обращения',30000);
+const d=w.document,q=s=>d.querySelector(s),val=s=>w.eval(s),j=JSON.stringify,same=()=>w.document===d;
+w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error));});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const navigate=async(path,ready)=>{step=path;const old=q('#adm10-content');val('go('+j(path)+')');await until(()=>same()&&w.location.hash==='#/'+path&&q('#adm10-content')!==old&&q(ready),path);};
+const click=async(sel,ready)=>{step=sel;const el=q(sel);if(!el)throw Error('Нет элемента '+sel);el.click();await until(ready,sel);};
+const fill=(f,fields)=>{for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k+': '+v);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}};
+const submit=async(sel,fields,ready)=>{step=sel;const f=q(sel);if(!f)throw Error('Нет формы '+sel);fill(f,fields);if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();try{await until(ready,sel)}catch(e){throw Error(e.message+'; '+[...f.querySelectorAll('[role=alert],[role=status]')].map(x=>x.textContent).join('; '));}};
+const stamp=Date.now(),title='QA обращение '+stamp,taskTitle='QA задача '+stamp,day=val('task103Date()'),prev=val('task103Date(-1)'),month=val('task103Date(10)'),req='dir86Queue.find(r=>r.title==='+j(title)+')',task='adm10Tasks.find(t=>t.title==='+j(taskTitle)+')';
+check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.15.3');
+await submit('#r104-edit',{title,kind:'general',assignee:'director-demo',description:'Учебный запрос',requesterId:'person-demo',companyId:'company-demo'},()=>!!val(req)&&!q('#r104-edit'));
+const rid=val(req+'.id');
+check('Создание обращения с едиными профилями и ответственным',val(req+'.requesterId')==='person-demo'&&val(req+'.companyId')==='company-demo'&&val(req+'.assigneeId')==='director-demo');
+await navigate('admin.html?section=tasks&new=1&link='+encodeURIComponent('request:'+rid),'#t103-edit');
+await submit('#t103-edit',{title:taskTitle,assignee:'director-demo'},()=>!!val(task)&&!q('#t103-edit'));
+const tid=val(task+'.id');
+check('Связь задачи с обращением',val(task+'.request')===rid);
+await navigate('admin.html?section=tasks&id='+tid+'&edit=1','#t103-edit');
+const old=q('#t103-edit');fill(old,{status:'Выполнена',result:''});old.requestSubmit();await sleep(100);
+check('Задачу нельзя завершить без результата',val(task+'.status')!=='Выполнена');
+await submit('#t103-edit',{status:'Выполнена',result:'QA ответ подготовлен'},()=>val(task+'.status')==='Выполнена'&&!q('#t103-edit'));
+check('Выполненная задача имеет дату завершения',!!val(task+'.completedAt'));
+await navigate('admin.html?section=requests&id='+rid,'#adm10-content');
+check('В обращении отображается связанная задача',q('#adm10-content').textContent.includes(taskTitle));
+await navigate('admin.html?section=requests&id='+rid+'&edit=1','#r104-edit');
+const invalid=q('#r104-edit');fill(invalid,{status:'Завершено',outcome:''});invalid.requestSubmit();await sleep(100);
+check('Обращение не закрывается без результата',!val('req104Closed('+req+')'));
+await submit('#r104-edit',{status:'Завершено',outcome:'QA консультация проведена'},()=>val('req104Closed('+req+')')&&!q('#r104-edit'));
+check('Результат, дата и история обращения сохранены',!!val(req+'.closedAt')&&val(req+'.history.length')>=2);
+check('Закрытое обращение доступно аналитике',val('an141Data().requests.some(r=>r.id==='+rid+'&&req104Closed(r))'));
+const mid=val('m105Active("person-demo").id'),mem='m105Periods.find(p=>p.id==='+j(mid)+')',memPath='admin.html?section=membership&tab=members&id='+mid;
+await navigate(memPath,'#fin143-charge');
+await submit('#fin143-charge',{date:prev,due:prev,from:prev,to:month,amount:'15000',note:'QA начисление'},()=>val('fin143Charges('+mem+').length')===1);
+const cid=val('fin143Charges('+mem+')[0].id'),charge='fin143Charges('+mem+')[0]';
+await submit('[data-fin-pay]',{date:day,amount:'5000',ref:'QA платеж'},()=>val(charge+'.payments.length')===1);
+check('Начисление 15000 и платеж 5000',val(charge+'.amount')===1500000&&val(charge+'.payments[0].amount')===500000);
+check('Остаток и просрочка 10000',val('fin143Balance('+charge+',task103Date())')===1000000&&val('fin143Due('+charge+',task103Date())'));
+await navigate('admin.html?section=analytics&tab=finance','.an141-card');
+const stats=val('fin143Stats(an141Data().membership,{from:task103Date(-29),to:task103Date()})');
+check('Общая аналитика берет начисления и оплаты из общего реестра',stats.accrued===1500000&&stats.receipt===500000&&stats.balance===1000000&&stats.debt===1000000&&stats.rate===33);
+check('Финансовая аналитика отображает карточки показателей',[...d.querySelectorAll('.an141-card')].some(c=>c.textContent.includes('Просрочено сейчас')));
+await navigate(memPath,'[data-fin-void]');
+check('После возврата операция не сброшена',val(charge+'.payments.length')===1);
+const payid=val(charge+'.payments[0].id');
+await click('[data-fin-void="'+cid+'|'+payid+'"]',()=>!!q('#fin143-void-form form'));
+await submit('#fin143-void-form form',{reason:'QA отмена платежа'},()=>!!val(charge+'.payments[0].voidDate'));
+check('Отмена платежа с историей',val('fin143Balance('+charge+',task103Date())')===1500000);
+await click('[data-fin-void="'+cid+'"]',()=>!!q('#fin143-void-form form'));
+await submit('#fin143-void-form form',{reason:'QA отмена начисления'},()=>!!val(charge+'.voidDate'));
+check('Отмена начисления, остаток 0',val('fin143Balance('+charge+',task103Date())')===0);
+await submit('#m105-exit',{end:day,reason:'QA прекращение',confirm:'yes'},()=>val(mem+'.end')===day);
+check('Прекращение членства сохраняет профиль и старый период',!val('m105Active("person-demo")')&&val('dir86Data.some(p=>p.id==="person-demo")')&&val(mem+'.reason')==='QA прекращение');
+const link=[...d.querySelectorAll('.m105-actions a')].find(a=>a.textContent.includes('Повторное вступление'));if(!link)throw Error('Нет повторного вступления');link.click();
+await until(()=>!!q('#r104-edit'),'повторная заявка');
+check('Повторная заявка предзаполнена',q('#r104-edit').elements.requesterId.value==='person-demo'&&q('#r104-edit').elements.companyId.value===val(mem+'.companyId'));
+const newTitle='QA повторное вступление '+stamp,again='dir86Queue.find(r=>r.title==='+j(newTitle)+')';
+await submit('#r104-edit',{title:newTitle,assignee:'director-demo'},()=>!!val(again)&&!q('#r104-edit'));
+const againId=val(again+'.id');
+await navigate('admin.html?section=membership&tab=candidates&candidate='+againId,'#m105-c-edit');
+await submit('#m105-c-edit',{stage:'Вступление в Опору',start:day,basis:'QA решение',due:month},()=>!!val('m105Active("person-demo")')&&!q('#m105-c-edit'));
+check('Повторное вступление создает новый период, не дубликат профиля',val('m105Active("person-demo").id')!==mid&&val('m105Periods.filter(p=>p.personId==="person-demo").length')===2&&val('dir86Data.filter(p=>p.id==="person-demo").length')===1);
+check('Без сброса документа и ошибок JavaScript',same()&&errors.length===0,errors.join('; '));
+}catch(e){if(!failed){failed++;bad.push('FAIL — '+step+' · '+String(e));const li=document.createElement('li');li.className='fail';li.textContent=bad[0];list.append(li);}}finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, '+failed+' FAIL.';summary.textContent=bad.join('\n')||'Все проверки PASS';frame.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

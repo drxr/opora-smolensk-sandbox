@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Контроль интерфейса 10.16.1 · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head><body><h1>Контроль интерфейса 10.16.1 · QA r1</h1><p>Карточки главной, деловой консьерж, геометрия иконок защиты бизнеса. Данные не сохраняются.</p><button id="run">Запустить</button><p id="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
+const run=document.querySelector('#run'),status=document.querySelector('#status'),list=document.querySelector('#results'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
+async function test(){
+ run.disabled=true;list.replaceChildren();let pass=0,fail=0,errors=[],step='Загрузка';const f=document.createElement('iframe');
+ const check=(name,ok,detail='')=>{step=name;const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);if(ok)pass++;else{fail++;throw Error(name)}};
+ try{
+ f.src='index.html?qa-161='+Date.now()+'#/index.html';document.body.append(f);const w=f.contentWindow;
+ await until(()=>{try{return !!w.document.querySelector('#home95-people-list .home95-profile')}catch{return false}},'главная',30000);
+ const d=w.document,q=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)],val=s=>w.eval(s),j=JSON.stringify;
+ w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error))});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ const navigate=async(path,ready)=>{step=path;val('go('+j(path)+')');await until(()=>w.location.hash==='#/'+path&&q(ready),path);await sleep(80)};
+ const home=()=>navigate('index.html','#home95-people-list .home95-profile');
+ check('Версия 10.16.1',q('meta[name="sandbox-version"]')?.content==='10.16.1');
+ check('Три человека и три компании',all('#home95-people-list .home95-profile').length===3&&all('#home95-company-list .home95-profile').length===3);
+ const cards=all('.home95-profile-grid .home95-profile').map(x=>({id:x.getAttribute('href').replace(/\.html$/,''),name:x.querySelector('h3').textContent}));
+ check('Все шесть карточек ссылаются на единые записи',cards.length===6&&cards.every(x=>val('dir86Data.some(p=>p.id==='+j(x.id)+'&&p.name==='+j(x.name)+')&&Object.hasOwn(pages,'+j(x.id)+')')));
+ check('Демо-подборка маркирована, права и членство не подменены',all('[data-preview-profiles="true"]').length===2&&all('.home95-preview-note').length===2&&cards.every(x=>val('dir86Data.find(p=>p.id==='+j(x.id)+').communityVerified!==true')));
+ check('Настоящие подтвержденные профили имеют приоритет',val('home95PickProfiles([{id:"qa-verified",type:"people",verified:true,approved:true,published:true,communityVerified:true,name:"QA",desc:"QA",cat:"QA"}],"people").length')===1);
+ for(const x of cards){await navigate(x.id+'.html','main h1');check('Открывается профиль '+x.name,q('main h1').textContent.includes(x.name));}
+ await navigate('community.html','#requests .info-panel');
+ check('Деловые запросы — понятный призыв к действию',q('#requests .info-panel h3').textContent==='Найдите делового партнера'&&q('#requests .info-panel a').textContent.includes('Оставить запрос')&&!q('#requests').textContent.includes('Открытых запросов пока нет'));
+ q('#requests .info-panel a').click();await until(()=>!!q('#concierge-form'),'форма консьержа');check('Кнопка ведет к форме делового консьержа',w.location.hash.includes('requests.html'));
+ await navigate('support.html','.legal88-guide-grid');
+ for(const width of [1280,430,390,320]){f.style.width=width+'px';await until(()=>w.innerWidth===width,'ширина '+width);await sleep(100);
+ const rows=all('.legal88-guide-grid>.company,.legal88 .legal-topic'),bad=[];
+ for(const a of rows){const icon=a.querySelector(':scope > svg'),head=a.querySelector(':scope > h3'),p=a.querySelector(':scope > p'),link=a.querySelector(':scope > .textlink');if(!icon||!head||!p||!link){bad.push('нет элемента');continue;}const ir=icon.getBoundingClientRect(),hr=head.getBoundingClientRect(),pr=p.getBoundingClientRect(),lr=link.getBoundingClientRect(),cr=a.getBoundingClientRect();if(!(ir.width>=31&&ir.height>=31&&ir.bottom<=hr.top+1&&hr.bottom<=pr.top+1&&pr.bottom<=lr.top+1&&lr.bottom<=cr.bottom+1))bad.push(head.textContent+' '+[ir.bottom,hr.top,hr.bottom,pr.top,pr.bottom,lr.top].map(n=>n.toFixed(1)).join('/'))}
+ check('Защита бизнеса '+width+' px: восемь иконок и тексты не пересекаются',rows.length===8&&!bad.length,bad.join('; '));
+ check('Нет горизонтального переполнения '+width+' px',d.documentElement.scrollWidth<=d.documentElement.clientWidth+4);
+ await home();check('Главная '+width+' px: по три карточки, без переполнения',all('#home95-people-list .home95-profile').length===3&&all('#home95-company-list .home95-profile').length===3&&d.documentElement.scrollWidth<=d.documentElement.clientWidth+4);await navigate('support.html','.legal88-guide-grid');
+ }
+ check('Нет ошибок JavaScript и сброса документа',w.document===d&&errors.length===0,errors.join('; '));
+ }catch(e){if(!fail){fail++;const li=document.createElement('li');li.className='fail';li.textContent='FAIL — '+step+' · '+e;list.append(li)}}
+ finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+pass+' PASS, '+fail+' FAIL.';summary.textContent=[...list.querySelectorAll('.fail')].map(x=>x.textContent).join('\n')||'Все проверки PASS';f.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

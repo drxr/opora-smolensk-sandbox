@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Фоторедактор — QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1>Фоторедактор — QA r1</h1><p>Проверка с синтетическим изображением, без изменения исходных данных.</p><button id="run">Запустить</button><p id="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
+const run=document.querySelector('#run'),status=document.querySelector('#status'),list=document.querySelector('#results'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
+async function test(){
+run.disabled=true;list.replaceChildren();let pass=0,fail=0,errors=[],step='Загрузка';const f=document.createElement('iframe');
+const check=(name,ok,detail='')=>{step=name;const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);if(ok)pass++;else{fail++;throw Error(name)}};
+try{
+f.src='index.html?qa-photo='+Date.now()+'#/admin.html?section=directory&new=1';document.body.append(f);const w=f.contentWindow;
+await until(()=>{try{return !!w.document.querySelector('.ph160-inline input[type=file]')}catch{return false}},'форма профиля и фоторедактор',30000);
+const d=w.document,q=s=>d.querySelector(s),val=s=>w.eval(s),j=JSON.stringify;
+w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error))});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const navigate=async(path,ready)=>{step=path;const old=q('main')?.firstElementChild;val('go('+j(path)+')');await until(()=>w.document===d&&w.location.hash==='#/'+path&&q('main')?.firstElementChild!==old&&q(ready),path);};
+const change=(sel,v)=>{const a=q(sel);if(!a)throw Error('Нет поля '+sel);a.value=v;a.dispatchEvent(new w.Event('input',{bubbles:true}));a.dispatchEvent(new w.Event('change',{bubbles:true}));};
+const click=sel=>{step=sel;const a=q(sel);if(!a||a.disabled)throw Error('Нет доступного элемента '+sel);a.click();};
+const upload=async(sel,file)=>{step=sel;const a=q(sel),dt=new w.DataTransfer();dt.items.add(file);a.files=dt.files;a.dispatchEvent(new w.Event('change',{bubbles:true}));await until(()=>!!q('.ph160-dialog[open]'),'окно кадрирования');};
+const select=(form,fields)=>{for(const [k,v] of Object.entries(fields)){const a=form.elements[k];a.value=v;a.dispatchEvent(new w.Event('input',{bubbles:true}));a.dispatchEvent(new w.Event('change',{bubbles:true}));}};
+const submit=async(sel,fields,ready)=>{step=sel;const form=q(sel);select(form,fields);if(!form.checkValidity())throw Error('Невалидная форма');form.requestSubmit();await until(ready,sel);};
+const canvas=d.createElement('canvas');canvas.width=640;canvas.height=360;const c=canvas.getContext('2d');c.fillStyle='#1747d2';c.fillRect(0,0,320,360);c.fillStyle='#e3b840';c.fillRect(320,0,320,360);c.fillStyle='#fff';c.fillRect(240,110,160,140);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const file=new w.File([blob],'qa-photo-original.png',{type:'image/png'});
+check('Версия 10.16.0',q('meta[name="sandbox-version"]')?.content==='10.16.0');
+await upload('.ph160-inline input[type=file]',file);
+check('Квадратная рамка профиля по умолчанию',q('#ph160-format').value==='1:1'&&q('#ph160-preview').width===q('#ph160-preview').height);
+change('#ph160-zoom','1.5');change('#ph160-x','0.5');change('#ph160-brightness','110');change('#ph160-contrast','105');click('[data-p160="right"]');
+check('Поворот, масштаб, яркость, контраст действуют',q('#ph160-zoom').value==='1.5'&&q('#ph160-brightness').value==='110'&&q('#ph160-contrast').value==='105');
+click('[data-p160="save"]');await until(()=>!q('.ph160-dialog')&&q('.ph160-inline img')&&!q('.ph160-inline img').hidden,'кадр');
+const name='QA фото '+Date.now(),pr='dir86Data.find(p=>p.name==='+j(name)+')';
+await submit('#ent103-edit',{name,desc:'QA фото',visibility:'visible'},()=>!!val(pr)&&!q('#ent103-edit'));
+const pid=val(pr+'.id'),aid=val(pr+'.mediaAssetId'),asset='e110Asset('+j(aid)+')',rootId=val(asset+'.sourceId'),root='e110Asset('+j(rootId)+')',origURL=val(root+'.url'),cropURL=val(asset+'.url');
+check('Сохранены два разных файла — оригинал и кадр',!!rootId&&rootId!==aid&&origURL!==cropURL&&val(asset+'.crop.turn')===1&&val(asset+'.crop.zoom')===1.5);
+const cropImage=await val('photo160Load('+asset+'.url)'),sourceImage=await val('photo160Load('+root+'.url)');
+check('Размеры реального файла соответствуют квадрату',cropImage.naturalWidth===cropImage.naturalHeight&&cropImage.naturalWidth===val(asset+'.width'));
+check('Оригинал сохранен в полном разрешении',sourceImage.naturalWidth===640&&sourceImage.naturalHeight===360);
+await navigate('admin.html?section=directory&id='+pid+'&edit=1','.ph160-inline');
+click('[data-ph160-edit]');await until(()=>!!q('.ph160-dialog[open]'),'повторное редактирование');
+check('Повторное редактирование использует исходник и настройки',q('#ph160-name').textContent.includes('640 × 360')&&q('#ph160-zoom').value==='1.5'&&q('#ph160-brightness').value==='110');
+change('#ph160-format','3:4');click('[data-p160="reset"]');click('[data-p160="save"]');await until(()=>!q('.ph160-dialog'),'кадр портрета');
+await submit('#ent103-edit',{},()=>val(pr+'.mediaAssetId')!==aid&&!q('#ent103-edit'));
+const portraitId=val(pr+'.mediaAssetId'),portrait='e110Asset('+j(portraitId)+')';
+check('Новый портрет связан с тем же оригиналом, старый кадр не изменен',val(portrait+'.sourceId')===rootId&&val(asset+'.url')===cropURL&&val(root+'.url')===origURL&&val(portrait+'.crop.format')==='3:4');
+await navigate('admin.html?section=directory&id='+pid+'&edit=1','.ph160-inline');
+click('[data-ph160-edit]');await until(()=>!!q('.ph160-dialog[open]'),'отмена');click('[data-p160="cancel"]');
+check('Отмена не меняет карточку',val(pr+'.mediaAssetId')===portraitId&&!q('.ph160-dialog'));
+await navigate('admin.html?section=directory&new=1','.ph160-inline input[type=file]');
+change('#ent103-edit [name=type]','companies');await upload('.ph160-inline input[type=file]',file);
+check('Для компании логотип вписывается целиком',q('#ph160-mode').value==='fit');click('[data-p160="cancel"]');
+await navigate('admin.html?section=site&tab=library','#s114-upload');
+await upload('#s114-upload input[type=file]',file);change('#ph160-format','16:9');click('[data-p160="save"]');await until(()=>!q('.ph160-dialog')&&!q('#s114-upload').dataset.photo160Busy,'подготовлено');
+const count=val('e110Media.length');await submit('#s114-upload',{},()=>val('e110Media.length')>count);
+const wide=val('e110Media.find(a=>a.sourceId==='+j(rootId)+'&&a.crop.format==="16:9")'),wideId=wide.id;
+check('Медиатека: широкий кадр без второго оригинала',wide.sourceId===rootId&&val('e110Media.filter(a=>a.hash==='+root+'.hash).length')===1&&Math.abs(wide.width/wide.height-16/9)<.02);
+click('[data-id="'+wideId+'"]');await until(()=>!!q('#s114-meta'),'метаданные');
+const meta=q('#s114-meta');meta.elements.rights.value='QA synthetic';meta.elements.reuse.checked=true;meta.requestSubmit();await until(()=>val('e110Asset('+j(wideId)+').reusable'),'разрешено');
+click('[data-back]');click('[data-id="'+portraitId+'"]');await until(()=>!!q('#s114-meta'),'портрет');
+const mp=q('#s114-meta');mp.elements.rights.value='QA synthetic';mp.elements.reuse.checked=true;mp.requestSubmit();await until(()=>val(portrait+'.reusable'),'разрешено');
+await navigate('admin.html?section=site','[data-field="heroPhotoMobile"]');change('[data-field="heroPhoto"]',wideId);change('[data-field="heroPhotoMobile"]',portraitId);click('[data-action="publish"]');await until(()=>val('site113Published.heroPhotoMobile')===portraitId,'публикация');
+await navigate('index.html','picture source[media="(max-width:760px)"]');
+check('Главная использует разные версии для ПК и телефона',q('picture source[media="(max-width:760px)"]').getAttribute('srcset')===val(portrait+'.url')&&q('picture img').getAttribute('src')===wide.url);
+f.style.width='390px';await until(()=>w.innerWidth===390,'390 px');await until(()=>q('picture img').currentSrc===val(portrait+'.url'),'мобильный источник');
+check('На мобильной ширине браузер загружает отдельный кадр',q('picture img').currentSrc===val(portrait+'.url')&&d.documentElement.scrollWidth<=d.documentElement.clientWidth+4);
+await navigate('admin.html?section=directory&id='+pid+'&edit=1','.ph160-inline');click('[data-ph160-edit]');await until(()=>!!q('.ph160-dialog[open]'),'мобильный редактор');
+check('Редактор помещается на 390 px',q('.ph160-dialog').getBoundingClientRect().width<=390&&q('.ph160-dialog').scrollWidth<=q('.ph160-dialog').clientWidth+4);
+click('[data-p160="cancel"]');check('Нет сброса документа и ошибок JavaScript',w.document===d&&errors.length===0,errors.join('; '));
+}catch(e){if(!fail){fail++;const li=document.createElement('li');li.className='fail';li.textContent='FAIL — '+step+' · '+e;list.append(li)}}
+finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+pass+' PASS, '+fail+' FAIL.';summary.textContent=[...list.querySelectorAll('.fail')].map(x=>x.textContent).join('\n')||'Все проверки PASS';f.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

@@ -101,7 +101,7 @@ async function photo160Register(file,can,kind='image'){
   if(!source)sourceData={blob:original,hash:sourceHash,name:meta.sourceName||'Оригинал изображения',size:original.size};
  }
  const existing=e110Media.find(a=>a.hash===hash&&photo160CanRead(a)&&(!meta?!a.sourceId:source&&a.sourceId===source.id));
- if(existing)return {asset:existing,created:false};
+ if(!allowed())throw Error('Права изменились.');if(existing)return {asset:existing,created:false};
  if(photo160Size()+input.size+(sourceData?.size||0)>100*1024*1024)throw Error('Достигнут общий лимит медиатеки 100 МБ.');
  const verify=URL.createObjectURL(input);try{await photo160Load(verify);}finally{URL.revokeObjectURL(verify);}
  if(!allowed())throw Error('Права изменились.');
@@ -139,16 +139,16 @@ function photo160ProfileBind(f,p,showMedia){
  const host=f.querySelector('#ent103-preview'),box=document.createElement('div');box.className='ent103-wide ph160-inline';box.innerHTML='<strong>Фоторедактор</strong><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Загрузить фото или логотип"><div class="ph160-actions"><button type="button" class="ph160-btn" data-ph160-edit>Кадрировать текущее фото / ссылку</button><button type="button" class="ph160-btn" data-ph160-clear>Отменить выбранный кадр</button></div><p class="ph160-status" role="status">Квадрат, портрет, широкая обложка. Оригинал сохраняется в медиатеке.</p><img hidden alt="Подготовленный кадр">';host.after(box);
  const input=box.querySelector('input'),status=box.querySelector('[role=status]'),preview=box.querySelector('img');let temp='';
  const reset=()=>{photo160Profiles.delete(f);if(temp)URL.revokeObjectURL(temp);temp='';preview.hidden=true;preview.removeAttribute('src');input.value='';};
- async function open(source,asset=null){
+ async function open(source,asset=null,settings=null){
   if(!acl102IsSuper()||!f.isConnected)return;const actor=acl102Current,logo=(p?.type||f.elements.type.value)==='companies';f.dataset.photo160Busy='1';try{
    const root=asset?.sourceId?e110Asset(asset.sourceId):asset;if(asset&&(!root||!photo160CanRead(root)))throw Error('Оригинал недоступен.');
-   const result=await photo160Edit(root?.url||source,{format:'1:1',mode:logo?'fit':'crop',settings:asset?.crop,name:root?.name||source.name||p?.name||'Фото'});
+   const result=await photo160Edit(root?.url||source,{format:'1:1',mode:logo?'fit':'crop',settings:settings||asset?.crop,name:root?.name||source.name||p?.name||'Фото'});
    if(!result)return;if(!f.isConnected||acl102Current!==actor||!acl102IsSuper())throw Error('Права или форма изменились.');
    reset();const file=photo160Stage(result,source,root?.name||source.name||'Фото',result.original?'':root?.id||'');photo160Profiles.set(f,{file,asset:result.original&&root?root:null});temp=URL.createObjectURL(file);preview.src=temp;preview.hidden=false;f.elements.clearMedia.checked=false;status.textContent='Кадр подготовлен. Сохраните карточку профиля.';
   }catch(err){status.textContent=err.message;}finally{delete f.dataset.photo160Busy;}
  }
  input.onchange=()=>{if(input.files[0])open(input.files[0]);};
- box.querySelector('[data-ph160-edit]').onclick=()=>{const pending=photo160Profiles.get(f),data=pending&&photo160Prepared.get(pending.file),raw=f.elements.media.value.trim(),url=raw||p?.[p.type==='people'?'photo':'logo'];if(pending){open(data?.source||pending.file,pending.asset);return;}if(!url){status.textContent='Загрузите файл или укажите HTTPS-адрес.';return;}const a=e110Media.find(x=>x.url===url);open(url,a);};
+ box.querySelector('[data-ph160-edit]').onclick=()=>{const pending=photo160Profiles.get(f),data=pending&&photo160Prepared.get(pending.file),raw=f.elements.media.value.trim(),url=raw||p?.[p.type==='people'?'photo':'logo'];if(pending){open(data?.source||pending.file,pending.asset,data?.settings);return;}if(!url){status.textContent='Загрузите файл или укажите HTTPS-адрес.';return;}const a=e110Media.find(x=>x.url===url);open(url,a);};
  box.querySelector('[data-ph160-clear]').onclick=()=>{reset();status.textContent='Выбор отменен.';showMedia();};
  f.elements.media.addEventListener('input',()=>{reset();});f.elements.clearMedia.addEventListener('change',()=>{if(f.elements.clearMedia.checked)reset();});
 }

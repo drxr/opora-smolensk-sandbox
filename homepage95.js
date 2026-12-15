@@ -1,7 +1,7 @@
 /* 9.5 — homepage composed from shared platform data. */
 const home95Settings={
  order:['hero','scenarios','people','companies','events','news','metrics','join'],
- hidden:[],heroPhoto:'',heroDescription:'',titles:{scenarios:'Чем можем быть полезны?',people:'Люди сообщества',companies:'Компании сообщества',events:'Ближайшие мероприятия',news:'Жизнь сообщества',metrics:'Вместе можем больше.'},
+ hidden:[],heroPhoto:'',heroPhotoMobile:'',heroDescription:'',titles:{scenarios:'Чем можем быть полезны?',people:'Люди сообщества',companies:'Компании сообщества',events:'Ближайшие мероприятия',news:'Жизнь сообщества',metrics:'Вместе можем больше.'},
  profileCount:5,rotationDays:7,newDays:30,pinnedPeople:[],pinnedCompanies:[],eventCount:4,pinnedEvents:[],newsCount:4,pinnedNews:'',metricIds:[],
  scenarios:[
  ['Найти клиентов и партнеров','Деловой консьерж','requests.html','connections'],
@@ -35,7 +35,7 @@ function home95Setup(){
  if(home95OriginalMain===null)home95OriginalMain=pages.index.main;
  const d=new DOMParser().parseFromString(home95OriginalMain,'text/html'),about=new DOMParser().parseFromString(pages.about.main,'text/html');
  const hero=d.querySelector('.home6-hero');if(!hero)throw new Error('Home hero missing');
- const actions=hero.querySelector('.action-row');actions.outerHTML=home95CTA();if(home95Settings.heroPhoto)hero.querySelector('img').setAttribute('src',home95Settings.heroPhoto);if(home95Settings.heroDescription)hero.querySelector('.home6-copy p').textContent=home95Settings.heroDescription;
+ const actions=hero.querySelector('.action-row');actions.outerHTML=home95CTA();if(home95Settings.heroPhoto)hero.querySelector('img').setAttribute('src',home95Settings.heroPhoto);if(home95Settings.heroPhotoMobile){const img=hero.querySelector('img');const pic=d.createElement('picture'),src=d.createElement('source');src.media='(max-width:760px)';src.srcset=home95Settings.heroPhotoMobile;img.before(pic);pic.append(src,img);}if(home95Settings.heroDescription)hero.querySelector('.home6-copy p').textContent=home95Settings.heroDescription;
  const search='<form class="searchline home95-search" id="home95-search"><label class="sr-only" for="home95-query">Поиск по платформе</label><input id="home95-query" type="search" placeholder="Найти компанию, человека или возможность"><button class="btn" type="submit">Найти →</button></form>';
  const icons=new Map([...d.querySelectorAll('svg[data-icon]'),...about.querySelectorAll('svg[data-icon]')].map(x=>[x.dataset.icon,x.outerHTML]));
  const blocks={

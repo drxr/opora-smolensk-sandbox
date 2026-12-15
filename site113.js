@@ -11,7 +11,7 @@ function site113PhotoRows(){return typeof site114HomePhotos==='function'?site114
 function site113Apply(path){
  const preview=new URLSearchParams(path.split('?')[1]||'').get('home-preview')==='1'&&site113Can('edit');
  const s=site113Copy(preview?site113Draft:site113Published);
- const photos=site113PhotoRows();s.heroPhoto=photos.find(a=>a.id===s.heroPhoto||a.url===s.heroPhoto)?.url||'';
+ const photos=site113PhotoRows();s.heroPhoto=photos.find(a=>a.id===s.heroPhoto||a.url===s.heroPhoto)?.url||'';s.heroPhotoMobile=photos.find(a=>a.id===s.heroPhotoMobile||a.url===s.heroPhotoMobile)?.url||'';
  Object.assign(home95Settings,s);home95Setup();
  if(preview)pages.index.main='<div class="wrap"><div class="info-panel" role="status"><strong>Предпросмотр черновика главной страницы</strong><p>Изменения еще не опубликованы.</p><a class="btn ghost" href="admin.html?section=site">Вернуться к редактированию →</a></div></div>'+pages.index.main;
 }
@@ -31,7 +31,7 @@ function site113Init(el){
  const metrics=()=>org94Metrics.filter(x=>x.verified&&x.published&&x.period&&x.source).map(x=>[x.id,x.title+' · '+x.period]);
  function fields(k){
  const d=site113Draft;let html='';
- if(k==='hero'){html='<label class="s113-wide">Описание первого экрана<textarea data-field="heroDescription" maxlength="400" rows="3"'+dis+' placeholder="Утвержденное описание по умолчанию">'+E(d.heroDescription)+'</textarea></label>'+select('Фото из медиатеки','heroPhoto',site113PhotoRows().map(x=>[x.id,x.name]),d.heroPhoto)+adm10Note('Исходное фото сохраняется, пока не выбрано согласованное фото. Слоган и кнопки не меняются.');}
+ if(k==='hero'){html='<label class="s113-wide">Описание первого экрана<textarea data-field="heroDescription" maxlength="400" rows="3"'+dis+' placeholder="Утвержденное описание по умолчанию">'+E(d.heroDescription)+'</textarea></label>'+select('Фото из медиатеки — ПК','heroPhoto',site113PhotoRows().map(x=>[x.id,x.name]),d.heroPhoto)+select('Фото из медиатеки — мобильная версия (необязательно)','heroPhotoMobile',site113PhotoRows().map(x=>[x.id,x.name]),d.heroPhotoMobile||'')+adm10Note('Исходное фото сохраняется, пока не выбрано согласованное фото. Слоган и кнопки не меняются.');}
  if(d.titles[k]!==undefined)html+=field('Заголовок','title:'+k,d.titles[k],'text','maxlength="100"');
  if(k==='scenarios')html+=d.scenarios.map((x,j)=>field('Сценарий '+(j+1),'scenario:'+j+':0',x[0],'text','maxlength="90"')+field('Подпись','scenario:'+j+':1',x[1],'text','maxlength="90"')).join('');
  if(k==='people'||k==='companies')html+=field('Количество карточек (общее)','profileCount',d.profileCount,'number','min="1" max="10"')+field('Ротация, дней','rotationDays',d.rotationDays,'number','min="1" max="90"')+field('Приоритет новых, дней','newDays',d.newDays,'number','min="0" max="365"')+select('Закрепленные профили (Ctrl / Cmd для нескольких)',''+(k==='people'?'pinnedPeople':'pinnedCompanies'),profiles(k),k==='people'?d.pinnedPeople:d.pinnedCompanies,true)+adm10Note('В подборку попадают только согласованные и опубликованные профили.');

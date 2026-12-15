@@ -16,7 +16,7 @@ async function test(){
  const fill=(f,fields)=>{for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);if(el.multiple){for(const o of el.options)o.selected=v.includes(o.value);if(v.some(x=>![...el.selectedOptions].some(o=>o.value===x)))throw Error('Недоступное значение '+k);}else{el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k+': '+v);}el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}};
  const submit=async(sel,fields,ready,files)=>{step='Форма '+sel;const f=q(sel);if(!f)throw Error('Нет формы '+sel);fill(f,fields);if(files){const dt=new w.DataTransfer();for(const file of files.items)dt.items.add(file);f.elements[files.name].files=dt.files;}if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();await until(()=>same()&&ready(),sel);};
  const stamp=Date.now(),title='QA публикация '+stamp,docTitle='QA документ '+stamp,docNew=docTitle+' редакция',day=val('task103Date()'),category=val('news92Categories[0]'),links=val('b112TargetRows().map(t=>t.id)').filter(id=>['person-demo','committee-education','demo-breakfast'].includes(id));
- check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.0',q('meta[name="sandbox-version"]')?.content);
+ check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1',q('meta[name="sandbox-version"]')?.content);
  await click('.b112-toolbar a[href*="new=1"]',()=>!!q('.b112-form'));
  const pub='news92.find(x=>x.title==='+j(title)+')';
  await submit('.b112-form',{title,summary:'Учебный анонс',body:'Учебный текст **выделение**',cats:[category],links,state:'Черновик'},()=>!!val(pub)&&!!q('#b112-photos'));

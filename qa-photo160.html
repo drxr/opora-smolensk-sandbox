@@ -16,7 +16,7 @@ const upload=async(sel,file)=>{step=sel;const a=q(sel),dt=new w.DataTransfer();d
 const select=(form,fields)=>{for(const [k,v] of Object.entries(fields)){const a=form.elements[k];a.value=v;a.dispatchEvent(new w.Event('input',{bubbles:true}));a.dispatchEvent(new w.Event('change',{bubbles:true}));}};
 const submit=async(sel,fields,ready)=>{step=sel;const form=q(sel);select(form,fields);if(!form.checkValidity())throw Error('Невалидная форма');form.requestSubmit();await until(ready,sel);};
 const canvas=d.createElement('canvas');canvas.width=640;canvas.height=360;const c=canvas.getContext('2d');c.fillStyle='#1747d2';c.fillRect(0,0,320,360);c.fillStyle='#e3b840';c.fillRect(320,0,320,360);c.fillStyle='#fff';c.fillRect(240,110,160,140);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const file=new w.File([blob],'qa-photo-original.png',{type:'image/png'});
-check('Версия 10.16.0',q('meta[name="sandbox-version"]')?.content==='10.16.0');
+check('Версия 10.16.1',q('meta[name="sandbox-version"]')?.content==='10.16.1');
 await upload('.ph160-inline input[type=file]',file);
 check('Квадратная рамка профиля по умолчанию',q('#ph160-format').value==='1:1'&&q('#ph160-preview').width===q('#ph160-preview').height);
 change('#ph160-zoom','1.5');change('#ph160-x','0.5');change('#ph160-brightness','110');change('#ph160-contrast','105');click('[data-p160="right"]');

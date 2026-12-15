@@ -15,7 +15,7 @@ async function test(){
  const all=sections.join(' '),read=sections.filter(s=>s!=='settings').join(' '),work='desk tasks requests directory analytics ';
  const matrix={'super-demo':all,'head-qa':read,'director-demo':read,'committee-demo':work+'committees events projects','legal-demo':work+'legal','concierge-demo':work+'concierge','mentor-demo':work+'mentoring','organizer-demo':work+'events','project-demo':work+'projects','editor-demo':'desk directory tasks requests media site','analyst-demo':'desk analytics'};
  val("acl102Users.push({id:'head-qa',name:'QA руководитель',roles:['head'],active:true,personId:'',directions:[],committees:[],owner:''});adm10Init()");
- check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.0',q('meta[name="sandbox-version"]')?.content);
+ check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1',q('meta[name="sandbox-version"]')?.content);
  for(const [id,grants] of Object.entries(matrix)){
    await role(id);
    const expected=grants.split(' ').sort(),actual=[...d.querySelectorAll('.adm10-nav a')].map(a=>new URLSearchParams(a.getAttribute('href').split('?')[1]).get('section')).sort();

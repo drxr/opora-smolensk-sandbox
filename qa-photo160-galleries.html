@@ -19,7 +19,7 @@ const canvas=d.createElement('canvas');canvas.width=640;canvas.height=360;const 
 const readyCrop=async()=>{click('[data-p160="save"]');await until(()=>!q('.ph160-dialog')&&!q('form[data-photo160-busy="1"]'),'подготовка кадра');};
 const rootFor=id=>val('e110Asset('+j(id)+').sourceId'),formatFor=id=>val('e110Asset('+j(id)+').crop.format');
 const ec='e110Find("demo-breakfast")',eg='e110Gallery('+ec+')';
-check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.0');
+check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1');
 await upload('#e110-upload input[type=file]',file);
 check('Мероприятие: редактор открывается при выборе файла',q('#ph160-format').value==='4:3');
 await readyCrop();await submit('#e110-upload',{},()=>val(eg+'.length')===1);

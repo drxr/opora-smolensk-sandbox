@@ -15,7 +15,7 @@ async function test(){
  w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error));});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
  const assert=(name,condition,detail='')=>{step=name;if(!condition)throw Error(detail||'Условие не выполнено');report(name,true,detail);passed++;};
  const same=()=>w.document===initialDoc;
- const link=async(selector,expect,ready)=>{step='Переход '+selector;const a=q(selector);if(!a)throw Error('Ссылка отсутствует: '+selector);const href=a.getAttribute('href');if(!href.startsWith('#/'))throw Error('Не hash-ссылка: '+href);a.click();await until(()=>same()&&w.location.hash.includes(expect)&&(!ready||q(ready)),expect);if(!same())throw Error('Документ перезагружен');};
+ const link=async(selector,expect,ready)=>{step='Переход '+selector;const a=q(selector);if(!a)throw Error('Ссылка отсутствует: '+selector);const old=q('#adm10-content');const href=a.getAttribute('href');if(!href.startsWith('#/'))throw Error('Не hash-ссылка: '+href);a.click();await until(()=>same()&&w.location.hash.includes(expect)&&q('#adm10-content')!==old&&(!ready||q(ready)),expect);if(!same())throw Error('Документ перезагружен');};
  const form=async(selector,fields,ready)=>{step='Форма '+selector;const f=q(selector);if(!f)throw Error('Форма отсутствует: '+selector);for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();await until(()=>same()&&ready(),'сохранение '+selector);};
  const person='person-demo', committee='committee-education', day=val('task103Date()'), suffix=Date.now(), pn='QA проект '+suffix, en='QA мероприятие '+suffix, result='QA внутренние итоги '+suffix;
  const j=JSON.stringify, c='c106Find('+j(committee)+')', pFind='p111Projects.find(x=>p111Title(x)==='+j(pn)+')', eFind='ev91Data.find(x=>x.title==='+j(en)+')';
@@ -41,8 +41,8 @@ async function test(){
  assert('Черновик мероприятия создан',val(e+'.committee')===committee&&val(e+'.state')==='Черновик',eid);
  await link('.adm10-nav a[href$="section=projects"]','section=projects','#p111-body');
  await link('#p111-body a[href*="id='+pid+'"]','id='+pid,'.p111-toolbar a[href*="view=events"]');
- await link('.p111-toolbar a[href*="view=events"]','view=events','#p111-body form');
- await form('#p111-body form',{id:eid},()=>val(e+'.projectId')===pid);
+ await link('.p111-toolbar a[href*="view=events"]','view=events','#p111-body form select[name="id"]');
+ await form('#p111-body form:has(select[name="id"])',{id:eid},()=>val(e+'.projectId')===pid);
  assert('Связь проекта и существующего мероприятия',val('p111Events('+p+').filter(x=>x.id==='+j(eid)+').length')===1&&val('ev91Data.filter(x=>x.id==='+j(eid)+').length')===1);
  await link('#p111-body a[href*="id='+eid+'"]','id='+eid,'.e110-toolbar a[href*="view=participants"]');
  await link('.e110-toolbar a[href*="view=participants"]','view=participants','#e110-add-reg');

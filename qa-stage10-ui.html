@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Контроль интерфейса · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head><body><h1>Контроль интерфейса · QA r1</h1><p>Браузерные события drag-and-drop и мобильные элементы управления. Не физический сенсорный тест.</p><button id="run">Запустить</button><p id="status">Готово</p><pre id="summary"></pre><ol id="results"></ol><script>
+const run=document.querySelector('#run'),status=document.querySelector('#status'),list=document.querySelector('#results'),summary=document.querySelector('#summary'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
+async function test(){
+run.disabled=true;list.replaceChildren();let pass=0,fail=0,errors=[],step='Загрузка';const f=document.createElement('iframe');
+const check=(name,ok)=>{step=name;const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name;list.append(li);if(ok)pass++;else{fail++;throw Error(name)}};
+try{
+f.src='index.html?qa-ui='+Date.now()+'#/admin.html?section=tasks&view=kanban';document.body.append(f);const w=f.contentWindow;
+await until(()=>{try{return !!w.document.querySelector('[data-t103-card]')}catch{return false}},'канбан',30000);
+const d=w.document,q=s=>d.querySelector(s),val=s=>w.eval(s);
+w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error))});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const t=val('acl102Tasks().find(t=>t.status==="Новая"&&task103Can(t,"edit"))'),tid=t.id,expr='adm10Tasks.find(t=>t.id==='+tid+')',card=()=>q('[data-t103-card="'+tid+'"]');
+const col=s=>q('[data-t103-column="'+s+'"]');
+const dt=new w.DataTransfer();card().dispatchEvent(new w.DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:dt}));col('В работе').dispatchEvent(new w.DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));col('В работе').dispatchEvent(new w.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+check('Перенос между колонками через события drag-and-drop',val(expr+'.status')==='В работе'&&col('В работе').contains(card()));
+check('Изменение статуса зафиксировано в истории',val(expr+'.history.length')>0);
+f.style.width='390px';await until(()=>w.innerWidth===390,'390 px');await sleep(200);
+const sel=q('[data-t103-status="'+tid+'"]');check('Мобильная ширина: селектор статуса доступен',sel&&sel.getBoundingClientRect().width>0&&sel.getBoundingClientRect().right<=390);
+sel.value='На проверке';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
+check('Мобильный способ: статус изменен без перетаскивания',val(expr+'.status')==='На проверке'&&col('На проверке').contains(card()));
+check('Канбан не переполняет документ на 390 px',d.documentElement.scrollWidth<=d.documentElement.clientWidth+4);
+val('go("index.html")');await until(()=>d.body.classList.contains('page-index')&&q('#navlinks'),'главная');
+const more=q('#more-menu'),menu=q('#menu'),button=[more,menu].find(x=>x&&x.getBoundingClientRect().width>0&&w.getComputedStyle(x).visibility!=='hidden');
+check('Мобильное меню имеет доступную кнопку',!!button);
+button.click();check('Мобильное меню открывается',q('#navlinks').classList.contains('open')&&button.getAttribute('aria-expanded')==='true');
+button.click();check('Мобильное меню закрывается',!q('#navlinks').classList.contains('open')&&button.getAttribute('aria-expanded')==='false');
+check('Главная не переполняет документ на 390 px',d.documentElement.scrollWidth<=d.documentElement.clientWidth+4);
+check('Без сброса документа и ошибок JavaScript',w.document===d&&errors.length===0);
+}catch(e){if(!fail){fail++;const li=document.createElement('li');li.className='fail';li.textContent='FAIL — '+step+' · '+e;list.append(li)}}
+finally{status.textContent='ЗАВЕРШЕНО: QA r1 · '+pass+' PASS, '+fail+' FAIL.';summary.textContent=[...list.querySelectorAll('.fail')].map(x=>x.textContent).join('\n')||'Все проверки PASS';f.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

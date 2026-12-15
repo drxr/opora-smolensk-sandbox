@@ -1,0 +1,57 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Приемка 1.0 — этап 6 · QA r1</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#192b42}button{font:inherit;padding:9px 16px;cursor:pointer}li{margin:8px 0}.pass{color:#17643b}.fail{color:#b42318}iframe{position:absolute;left:-20000px;top:0;width:1280px;height:900px;border:0}</style></head>
+<body><h1>Приемка 1.0 — этап 6 · QA r1</h1><p>Публикации, документы, медиатека. Только синтетические данные в изолированном iframe; публикация означает показ в этом учебном сеансе, а не размещение на реальном сайте.</p><button id="run">Запустить</button><p id="status" role="status">Готово к запуску.</p><ol id="results"></ol><script>
+const status=document.querySelector('#status'),list=document.querySelector('#results'),run=document.querySelector('#run'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=12000){const t=Date.now();while(Date.now()-t<ms){if(fn())return;await sleep(50);}throw Error('Не дождались: '+label);}
+async function test(){
+ run.disabled=true;list.replaceChildren();status.textContent='Выполняется…';const frame=document.createElement('iframe');let passed=0,step='Загрузка',errors=[];
+ const report=(ok,name,detail='')=>{const li=document.createElement('li');li.className=ok?'pass':'fail';li.textContent=(ok?'PASS — ':'FAIL — ')+name+(detail?' · '+detail:'');list.append(li);};
+ const check=(name,value,detail='')=>{step=name;if(!value)throw Error(detail||'Условие не выполнено');report(true,name,detail);passed++;};
+ try{
+ frame.src='index.html?qa-stage6='+Date.now()+'#/admin.html?section=media&tab=publications';document.body.append(frame);const w=frame.contentWindow;
+ await until(()=>{try{return !!w.document.querySelector('.b112-toolbar a[href*="new=1"]');}catch(e){return false;}},'публикации',30000);
+ const d=w.document,q=s=>d.querySelector(s),val=s=>w.eval(s),j=JSON.stringify,same=()=>w.document===d;
+ w.addEventListener('error',e=>{if(e.error||e.target===w)errors.push(e.message||String(e.error));});w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ const navigate=async(path,ready)=>{step='Маршрут '+path;const old=q('main')?.firstElementChild;val('go('+j(path)+')');await until(()=>same()&&w.location.hash==='#/'+path&&q('main')?.firstElementChild!==old&&q(ready),path);};
+ const click=async(sel,ready)=>{step='Клик '+sel;const el=q(sel);if(!el)throw Error('Нет элемента '+sel);el.click();await until(()=>same()&&ready(),sel);};
+ const fill=(f,fields)=>{for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);if(el.multiple){for(const o of el.options)o.selected=v.includes(o.value);if(v.some(x=>![...el.selectedOptions].some(o=>o.value===x)))throw Error('Недоступное значение '+k);}else{el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k+': '+v);}el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}};
+ const submit=async(sel,fields,ready,files)=>{step='Форма '+sel;const f=q(sel);if(!f)throw Error('Нет формы '+sel);fill(f,fields);if(files){const dt=new w.DataTransfer();for(const file of files.items)dt.items.add(file);f.elements[files.name].files=dt.files;}if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();await until(()=>same()&&ready(),sel);};
+ const stamp=Date.now(),title='QA публикация '+stamp,docTitle='QA документ '+stamp,docNew=docTitle+' редакция',day=val('task103Date()'),category=val('news92Categories[0]'),links=val('b112TargetRows().map(t=>t.id)').filter(id=>['person-demo','committee-education','demo-breakfast'].includes(id));
+ check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.15.3',q('meta[name="sandbox-version"]')?.content);
+ await click('.b112-toolbar a[href*="new=1"]',()=>!!q('.b112-form'));
+ const pub='news92.find(x=>x.title==='+j(title)+')';
+ await submit('.b112-form',{title,summary:'Учебный анонс',body:'Учебный текст **выделение**',cats:[category],links,state:'Черновик'},()=>!!val(pub)&&!!q('#b112-photos'));
+ const pid=val(pub+'.id');check('Черновик создан и связан с существующими объектами',!val('news92Public('+pub+')')&&links.length>=2&&val(pub+'.links.length')===links.length,links.join(', '));
+ await click('#b112-mobile',()=>!!q('#b112-preview.mobile h1'));check('Мобильный предпросмотр',q('#b112-preview h1').textContent===title);
+ await navigate('news-detail.html?id='+encodeURIComponent(pid),'main h1');check('Черновик недоступен на публичном сайте',q('main h1').textContent==='Публикация недоступна');
+ await navigate('admin.html?section=media&tab=publications&id='+encodeURIComponent(pid),'.b112-form');
+ const old=q('.b112-form');fill(old,{state:'Опубликовано'});old.requestSubmit();await sleep(100);check('Публикация без согласования запрещена',val(pub+'.state')==='Черновик'&&old.isConnected);
+ const canvas=d.createElement('canvas');canvas.width=4;canvas.height=4;const ctx=canvas.getContext('2d');ctx.fillStyle='#1747d2';ctx.fillRect(0,0,4,4);const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const photo=new w.File([blob],'qa-'+stamp+'.png',{type:'image/png'});
+ await submit('#b112-upload',{},()=>val(pub+'.photoIds.length')===1,{name:'files',items:[photo]});const aid=val(pub+'.photoIds[0]'),asset='e110Asset('+j(aid)+')';
+ check('Фото загружено в общую медиатеку',!!val(asset)&&!val('site114Public('+asset+')'),aid);
+ const previous=q('#b112-upload');await submit('#b112-upload',{},()=>q('#b112-upload')!==previous,{name:'files',items:[photo]});check('Дубликат фото не создан',val(pub+'.photoIds.length')===1&&val('e110Media.filter(a=>a.hash==='+asset+'.hash).length')===1);
+ await click('[data-photo="'+aid+'"] [data-action="cover"]',()=>val(pub+'.coverId')===aid);check('Обложка использует тот же ID',val(pub+'.coverId')===aid);
+ await submit('.b112-form',{state:'Согласовано'},()=>val(pub+'.state')==='Согласовано');
+ await submit('.b112-form',{state:'Опубликовано'},()=>val(pub+'.state')==='Опубликовано');
+ await navigate('news-detail.html?id='+encodeURIComponent(pid),'main .article-body');check('Опубликованная статья и фото отображаются',q('main h1').textContent===title&&!!q('main .news92-gallery img')&&val('site114Public('+asset+')'));
+ await navigate('admin.html?section=site&tab=library','#s114-query');
+ await click('[data-id="'+aid+'"]',()=>!!q('#s114-meta'));check('Медиатека показывает обратную связь с публикацией',val('site114Refs('+asset+').some(r=>r.type==="news"&&r.obj.id==='+j(pid)+')')&&d.querySelector('#adm10-content').textContent.includes(title));
+ await navigate('admin.html?section=site&tab=documents','#s115-new');
+ await click('#s115-new',()=>!!q('#s115-edit'));const doc='org94Docs.find(x=>x.title==='+j(docTitle)+')';
+ const txt=new w.File(['Synthetic QA '+stamp],'qa-'+stamp+'.txt',{type:'text/plain'});
+ await submit('#s115-edit',{title:docTitle,desc:'Учебный документ',updated:day,relations:['membership','committee:committee-education']},()=>!!val(doc)&&!!q('#s115-publish'),{name:'file',items:[txt]});
+ const did=val(doc+'.id'),record='org94Docs.find(x=>x.id==='+j(did)+')';
+ check('Документ и связи созданы, черновик скрыт',val(record+'.relations.length')===2&&!!val(record+'.hash')&&!val('site115PublicDocs().some(x=>x.id==='+j(did)+')'),did);
+ w.confirm=()=>true;await click('#s115-publish',()=>val(record+'.state')==='Опубликовано');check('Опубликована отдельная версия документа',val(record+'.live.title')===docTitle);
+ await submit('#s115-edit',{title:docNew},()=>val(record+'.title')===docNew);
+ check('Несохраненная в публикацию редакция не меняет публичную',val(record+'.live.title')===docTitle&&val(record+'.versions.length')>=2);
+ await navigate('documents.html','#org94-doc-list');const query=q('#org94-doc-query');query.value=docTitle;query.dispatchEvent(new w.Event('input',{bubbles:true}));check('Публичный реестр показывает опубликованную редакцию',q('#org94-doc-list').textContent.includes(docTitle)&&!q('#org94-doc-list').textContent.includes(docNew));
+ await navigate('admin.html?section=site&tab=documents&id='+encodeURIComponent(did),'#s115-internal');
+ await click('#s115-internal',()=>val(record+'.state')==='Внутренний');check('Внутренний документ снят с публикации',!val('site115PublicDocs().some(x=>x.id==='+j(did)+')')&&val(record+'.live')===null);
+ await navigate('documents.html','#org94-doc-list');const queryAgain=q('#org94-doc-query');queryAgain.value=docTitle;queryAgain.dispatchEvent(new w.Event('input',{bubbles:true}));check('Внутреннего документа нет на публичном сайте',!q('#org94-doc-list').textContent.includes(docTitle));
+ await navigate('admin.html?section=site&tab=documents&id='+encodeURIComponent(did),'#acl102-user-switch');const role=q('#acl102-user-switch');role.value='analyst-demo';role.dispatchEvent(new w.Event('change',{bubbles:true}));check('Аналитик не имеет доступа к внутреннему документу и редактированию',!val('s115Read('+record+')')&&!val('s115Edit('+record+')')&&!q('#s115-edit'));
+ check('Без сброса состояния и ошибок JavaScript',same()&&!!val(pub)&&!!val(record)&&errors.length===0,errors.join('; '));
+ status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, 0 FAIL.';
+ }catch(e){report(false,step,String(e));status.textContent='ЗАВЕРШЕНО: QA r1 · '+passed+' PASS, 1 FAIL. Остальные шаги не проверены.';}finally{frame.remove();run.disabled=false;}
+}
+run.onclick=test;if(new URLSearchParams(location.search).get('autorun')==='1')test();
+</script></body></html>

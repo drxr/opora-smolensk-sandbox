@@ -8,6 +8,7 @@ const adm10Dir=x=>x.routingDirection||adm10Directions[x.kind]||adm10Directions[x
 const adm10Link=(section,extra='')=>'admin.html?section='+section+extra;
 const adm10Opt=(values,selected)=>values.map(v=>'<option value="'+adm10E(v)+'"'+(v===selected?' selected':'')+'>'+adm10E(v)+'</option>').join('');
 const adm10Href=url=>window.previewMode&&/^[a-z0-9-]+\.html(?:[?#].*)?$/.test(url)?'#/'+url:url;
+function adm10CanonicalLinks(root=document.querySelector('#adm10-root')){if(!root)return;for(const link of root.querySelectorAll('a[href]:not([download]):not([target="_blank"])')){const old=link.getAttribute('href'),next=adm10Href(old);if(next!==old)link.setAttribute('href',next);}}
 const adm10Btn=(url,label)=>'<a class="adm10-btn" href="'+adm10E(adm10Href(url))+'">'+adm10E(label)+' →</a>';
 const adm10Panel=(title,body)=>'<section class="adm10-panel"><h2>'+adm10E(title)+'</h2>'+body+'</section>';
 const adm10Note=msg=>'<p class="adm10-muted">'+adm10E(msg)+'</p>';
@@ -18,7 +19,7 @@ function adm10Setup(){
 function adm10Init(){
  const root=document.querySelector('#adm10-root');if(!root)return;
  const q=params(),section=adm10Nav.some(n=>n[0]===q.get('section'))?q.get('section'):'desk',title=adm10Nav.find(n=>n[0]===section)[1],e=adm10E;
- root.innerHTML='<aside class="adm10-side"><div class="adm10-brand">ОПОРА РОССИИ<small>Смоленск · Рабочее пространство</small></div><nav class="adm10-nav">'+adm10Nav.filter(([id])=>acl102Allowed(id)).map(([id,n,icon])=>'<a '+(section===id?'class="active" aria-current="page"':'')+' href="'+adm10Href(adm10Link(id))+'"><i aria-hidden="true">'+icon+'</i>'+n+'</a>').join('')+'</nav></aside><div class="adm10-main"><header class="adm10-top"><div><small>Административная панель · 10.15.2</small><h1>'+title+'</h1></div>'+adm10Btn('index.html','На сайт')+'</header><div class="adm10-notice">Учебная песочница. Без авторизации, постоянного хранения и реальных персональных данных. Изменения действуют до перезагрузки. Не используйте для реальной работы.</div><div id="adm10-content"></div></div>';
+ root.innerHTML='<aside class="adm10-side"><div class="adm10-brand">ОПОРА РОССИИ<small>Смоленск · Рабочее пространство</small></div><nav class="adm10-nav">'+adm10Nav.filter(([id])=>acl102Allowed(id)).map(([id,n,icon])=>'<a '+(section===id?'class="active" aria-current="page"':'')+' href="'+adm10Href(adm10Link(id))+'"><i aria-hidden="true">'+icon+'</i>'+n+'</a>').join('')+'</nav></aside><div class="adm10-main"><header class="adm10-top"><div><small>Административная панель · 10.15.3</small><h1>'+title+'</h1></div>'+adm10Btn('index.html','На сайт')+'</header><div class="adm10-notice">Учебная песочница. Без авторизации, постоянного хранения и реальных персональных данных. Изменения действуют до перезагрузки. Не используйте для реальной работы.</div><div id="adm10-content"></div></div>';
  acl102Switch(root);
  const el=root.querySelector('#adm10-content'),queue=()=>acl102Requests(),tasks=()=>acl102Tasks();
  if(!acl102Allowed(section)){el.innerHTML=adm10Panel('Раздел недоступен',adm10Note('В учебном режиме текущей учетной записи нет разрешения на просмотр этого раздела. Выберите другой режим.'));return;}

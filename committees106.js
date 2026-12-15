@@ -120,7 +120,7 @@ function c106Init(el){
  if(id&&!c){el.innerHTML=adm10Note('Комитет недоступен.');return;}
  const tabs=c?[['overview','Обзор'],['roster','Состав'],['plan','План работы'],['requests','Обращения'],['tasks','Задачи'],['projects','Проекты'],['events','Мероприятия'],['media','Публикации'],['docs','Документы'],['history','История']]:[['overview','Обзор'],['list','Все комитеты'],['requests','Обращения'],['plan','Планы работы']];
  const selected=q.get(c?'view':'tab')||'overview',view=tabs.some(x=>x[0]===selected)?selected:'overview';
- el.innerHTML='<div class="c106-toolbar">'+(c?adm10Btn(c106URL('','list'),'К комитетам'):'')+tabs.map(([k,n])=>'<a class="adm10-btn'+(k===view?' active':'')+'" href="'+c106E(c106URL(id||'',k))+'">'+c106E(n)+'</a>').join('')+(!c&&c106Admin('create')?adm10Btn(c106URL()+'&new=1','Создать комитет'):'')+'</div><div id="c106-body"></div>';
+ el.innerHTML='<div class="c106-toolbar">'+(c?adm10Btn(c106URL('','list'),'К комитетам'):'')+tabs.map(([k,n])=>'<a class="adm10-btn'+(k===view?' active':'')+'" href="'+c106E(adm10Href(c106URL(id||'',k)))+'">'+c106E(n)+'</a>').join('')+(!c&&c106Admin('create')?adm10Btn(c106URL()+'&new=1','Создать комитет'):'')+'</div><div id="c106-body"></div>';
  const body=el.querySelector('#c106-body'),rows=c106Rows();
  if(!c&&q.get('new')==='1'){c106Create(body);return;}
  if(!c){if(view==='requests')c106RequestView(body,rows.flatMap(c106Requests));else if(view==='plan')c106Plan(body,rows);else c106Overview(body,rows,view==='list');return;}

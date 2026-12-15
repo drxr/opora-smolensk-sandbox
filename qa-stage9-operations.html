@@ -14,7 +14,7 @@ const click=async(sel,ready)=>{step=sel;const el=q(sel);if(!el)throw Error('Не
 const fill=(f,fields)=>{for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k);el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k+': '+v);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}};
 const submit=async(sel,fields,ready)=>{step=sel;const f=q(sel);if(!f)throw Error('Нет формы '+sel);fill(f,fields);if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();try{await until(ready,sel)}catch(e){throw Error(e.message+'; '+[...f.querySelectorAll('[role=alert],[role=status]')].map(x=>x.textContent).join('; '));}};
 const stamp=Date.now(),title='QA обращение '+stamp,taskTitle='QA задача '+stamp,day=val('task103Date()'),prev=val('task103Date(-1)'),month=val('task103Date(10)'),req='dir86Queue.find(r=>r.title==='+j(title)+')',task='adm10Tasks.find(t=>t.title==='+j(taskTitle)+')';
-check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1');
+check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.2');
 await submit('#r104-edit',{title,kind:'general',assignee:'director-demo',description:'Учебный запрос',requesterId:'person-demo',companyId:'company-demo'},()=>!!val(req)&&!q('#r104-edit'));
 const rid=val(req+'.id');
 check('Создание обращения с едиными профилями и ответственным',val(req+'.requesterId')==='person-demo'&&val(req+'.companyId')==='company-demo'&&val(req+'.assigneeId')==='director-demo');

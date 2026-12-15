@@ -19,7 +19,7 @@ async function test(){
  const form=async(selector,fields,ready)=>{step='Форма '+selector;const f=q(selector);if(!f)throw Error('Форма отсутствует: '+selector);for(const [k,v] of Object.entries(fields)){const el=f.elements[k];if(!el)throw Error('Нет поля '+k+'; маршрут '+w.location.hash+'; поля '+[...f.elements].map(x=>x.name).filter(Boolean).join(', '));el.value=v;if(el.value!==v)throw Error('Недоступное значение '+k);el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));}if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();await until(()=>same()&&ready(),'сохранение '+selector);};
  const person='person-demo', committee='committee-education', day=val('task103Date()'), suffix=Date.now(), pn='QA проект '+suffix, en='QA мероприятие '+suffix, result='QA внутренние итоги '+suffix;
  const j=JSON.stringify, c='c106Find('+j(committee)+')', pFind='p111Projects.find(x=>p111Title(x)==='+j(pn)+')', eFind='ev91Data.find(x=>x.title==='+j(en)+')';
- assert('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1',q('meta[name="sandbox-version"]')?.content);
+ assert('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.2',q('meta[name="sandbox-version"]')?.content);
  assert('Учебный участник активен',!!val('m105Active('+j(person)+')'));
  await link('#c106-body a[href*="id=committee-education"]','id=committee-education','.c106-toolbar a[href*="view=roster"]');
  await link('.c106-toolbar a[href*="view=roster"]','view=roster','#c106-add');

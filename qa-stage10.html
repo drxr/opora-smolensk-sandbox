@@ -15,7 +15,7 @@ const fill=(f,fields)=>{for(const [k,v] of Object.entries(fields)){const el=f.el
 const submit=async(sel,fields,ready)=>{step=sel;const f=q(sel);if(!f)throw Error('Нет формы '+sel);fill(f,fields);if(!f.checkValidity())throw Error('Невалидная форма');f.requestSubmit();try{await until(ready,sel)}catch(e){throw Error(e.message+'; '+[...f.querySelectorAll('[role=alert],[role=status],.m105-error')].map(x=>x.textContent).join('; '));}};
 const click=sel=>{step=sel;const el=q(sel);if(!el||el.disabled)throw Error('Нет доступного элемента '+sel);el.click();};
 const day=val('task103Date()'),future=val('task103Date(10)'),stamp=Date.now();w.confirm=()=>true;
-check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.1');
+check('Версия приложения',q('meta[name="sandbox-version"]')?.content==='10.16.2');
 const legalId=val('dir86Queue.find(r=>l107Is(r)&&!req104Closed(r)).id'),lr='dir86Queue.find(r=>r.id==='+legalId+')';
 await navigate('admin.html?section=requests&id='+legalId,'#l107-stage');
 await submit('#l107-interaction',{type:'Консультация',note:'QA консультация'},()=>val(lr+'.legalInteractions.some(x=>x.note==="QA консультация")'));
